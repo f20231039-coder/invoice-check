@@ -57,7 +57,7 @@ main { max-width:1240px; margin:0 auto; padding:32px 28px 64px; scroll-margin-to
 /* ---------- a case ---------- */
 .paper { position:sticky; top:20px; } .work { display:grid; gap:20px; }
 #sheet { position:relative; overflow:hidden; aspect-ratio:210/292; max-height:calc(100vh - 130px); width:100%; background:#fff; }
-iframe { position:absolute; left:-14px; top:-8px; width:calc(100% + 28px); height:calc(100% + 40px); border:0; }
+iframe { position:absolute; left:-14px; top:-8px; width:calc(100% + 36px); height:calc(100% + 40px); border:0; }
 #sheet.reading::after { content:""; position:absolute; inset:0 0 auto; height:28%; background:linear-gradient(transparent, rgb(222 150 95 / .3)); animation:read 1.8s ease-in-out infinite alternate; }
 @keyframes read { from { transform:translateY(-90%); } to { transform:translateY(260%); } }
 .decision { padding:18px 20px 20px; border-radius:14px; background:var(--clay); transition:background .4s; }
