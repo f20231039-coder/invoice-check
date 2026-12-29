@@ -201,6 +201,27 @@ def test_unpaid_bills_are_listed_until_a_person_marks_them(web, run_bill):
     assert [b["id"] for b in web.get("/api/dashboard").json()["unpaid"]] == [soon["id"]]
 
 
+def test_the_dashboard_says_where_every_bill_is_now(web, run_bill):
+    paid, copy = run_bill(NILGIRI), run_bill(NILGIRI)
+    held = run_bill(ANSWER)
+    back = run_bill({**NILGIRI, "invoice_number": None, "invoice_date": "2026-12-20", "po_number": "PO-1080",
+                     "items": [{"description": "Filing cabinets", "quantity": 10, "unit_price": 6400, "amount": 64000}],
+                     "amount_before_tax": 64000, "tax": 11520, "total": 75520})
+
+    def now():
+        return {run["id"]: run["status"] for run in web.get("/api/dashboard").json()["runs"]}
+    assert now() == {paid["id"]: "To be paid", copy["id"]: "Rejected", held["id"]: "On hold", back["id"]: "Sent back"}
+    web.post(f"/api/invoices/{paid['id']}/paid")
+    web.post(f"/api/invoices/{held['id']}/review", json={"decision": "Rejected"})
+    assert (now()[paid["id"]], now()[held["id"]]) == ("Paid", "Rejected")
+    assert [run["paid_at"] is not None for run in web.get("/api/dashboard").json()["runs"]].count(True) == 1
+    track = [(event["case_number"], event["by"], event["what"]) for event in web.get("/api/dashboard").json()["track"]]
+    assert sorted(track) == sorted([
+        ("CASE-0001", "Rules", "Approved"), ("CASE-0001", "A person", "Marked as paid"), ("CASE-0002", "Rules", "Rejected"),
+        ("CASE-0003", "Rules", "On hold"), ("CASE-0003", "A person", "Rejected"), ("CASE-0004", "Rules", "Sent back")])
+    assert track.index(("CASE-0001", "A person", "Marked as paid")) < track.index(("CASE-0001", "Rules", "Approved"))
+
+
 def test_a_rejected_bill_is_never_listed_as_unpaid(web, run_bill):
     run_bill(NILGIRI), run_bill(NILGIRI)
     assert len(web.get("/api/dashboard").json()["unpaid"]) == 1

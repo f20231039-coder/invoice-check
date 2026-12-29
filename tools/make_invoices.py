@@ -30,6 +30,8 @@ INVOICES = [
     ("case-3-no-PO-number", "deccan", "DPW/118", "17 Dec 2026", None, "Printed leaflets", 5000, "4.96"),
     ("case-4a-1-percent-over", "kaveri", "KP-407", "18 Dec 2026", "PO-1060", "Packaging boxes", 1000, "50.50"),
     ("case-4b-10-percent-over", "kaveri", "KP-408", "18 Dec 2026", "PO-1060", "Packaging boxes", 1000, "55.00"),
+    ("case-5-payment-late", "kaveri", "KP-401", "10 Dec 2026", "PO-1070", "Courier bags", 2000, "6.00"),
+    ("case-6-no-invoice-number", "nilgiri", None, "22 Dec 2026", "PO-1080", "Filing cabinets", 10, "6400.00"),
 ]
 
 for name, file in {"Sans": "arial", "Sans-B": "arialbd", "Serif": "times", "Serif-B": "timesbd",
@@ -76,7 +78,7 @@ def nilgiri(c, inv):
     text(c, 45, H - 130, "Bill to", "Sans-B", 10, blue)
     for i, line in enumerate(BUYER):
         text(c, 45, H - 146 - 14 * i, line)
-    for i, (label, value) in enumerate([("Invoice no.", inv["number"]), ("Invoice date", inv["date"]),
+    for i, (label, value) in enumerate([("Invoice no.", inv["number"] or ""), ("Invoice date", inv["date"]),
                                         ("PO number", inv["po"]), ("GSTIN", "SAMPLE ONLY")]):
         text(c, 350, H - 130 - 16 * i, label, "Sans-B", 10, blue)
         text(c, W - 45, H - 130 - 16 * i, value, align="right")
@@ -168,7 +170,7 @@ def kaveri(c, inv):
 
 def make_pdf(path, layout, inv):
     c = canvas.Canvas(str(path), pagesize=A4, invariant=1)
-    c.setTitle(f"SAMPLE invoice {inv['number']}")
+    c.setTitle(f"SAMPLE invoice {inv['number'] or ''}".strip())
     sample_marks(c)
     {"nilgiri": nilgiri, "deccan": deccan, "kaveri": kaveri}[layout](c, inv)
     c.save()

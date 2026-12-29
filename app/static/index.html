@@ -97,14 +97,21 @@
 <main id="dashboard" hidden>
   <div class="title"><h1>Dashboard</h1><p id="dashboard-note"></p></div>
   <section id="summary" hidden><div id="numbers" class="panel cells"></div>
-    <div class="panel"><div class="head"><h2>How the bills were decided</h2></div><div id="outcomes"></div></div></section>
+    <div class="panel"><div class="head"><h2>Where every bill is now</h2></div><div id="outcomes"></div></div></section>
   <section id="queue" class="panel" hidden><div class="head"><h2>Waiting for a person</h2><span id="queue-count"></span></div><ul id="queue-list" class="rows"></ul></section>
   <section id="unpaid" class="panel" hidden><div class="head"><h2>Approved, not paid yet</h2><span id="unpaid-count"></span></div><ul id="unpaid-list" class="rows"></ul></section>
   <section id="runs-panel" class="panel" hidden>
     <div class="head"><h2>All runs</h2><span id="runs-count"></span></div>
     <div class="scroll"><table class="runs">
-      <thead><tr><th>Case</th><th>Vendor</th><th>Invoice</th><th class="num">Before tax</th><th>Decision</th><th>Reason</th></tr></thead>
+      <thead><tr><th>Case</th><th>Vendor</th><th>Invoice</th><th class="num">Before tax</th><th>Decision</th><th>Payment</th><th>Reason</th></tr></thead>
       <tbody id="runs"></tbody>
+    </table></div>
+  </section>
+  <section id="track-panel" class="panel" hidden>
+    <div class="head"><h2>Track record</h2><span>Every action, newest first</span></div>
+    <div class="scroll"><table class="runs track">
+      <thead><tr><th>Case</th><th>When</th><th>What happened</th><th>Done by</th><th>Bill</th></tr></thead>
+      <tbody id="track"></tbody>
     </table></div>
   </section>
 </main>

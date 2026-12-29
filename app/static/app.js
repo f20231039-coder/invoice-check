@@ -234,6 +234,7 @@ function dueWords({ due, days_left: left }) {
   const days = n => `${n} ${n === 1 ? "day" : "days"}`;
   return left < 0 ? `Late by ${days(-left)}. It was due ${day(due)}` : `Due ${day(due)}, ` + (left ? `${days(left)} left` : "today");
 }
+const paidDay = time => new Date(time).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const waiting = run => run.decision === "On hold" && !run.review;
 async function refresh() {
   let d;
@@ -242,7 +243,7 @@ async function refresh() {
   $("waiting").textContent = d.held; $("waiting").hidden = !d.held;
   $("waiting").title = `${d.held} waiting for a person`;
   $("dashboard-note").textContent = d.bills ? "Test data, counted since the last reset." : "No invoices checked yet. Run a sample first, and the results show up here.";
-  $("summary").hidden = $("runs-panel").hidden = !d.bills; $("queue").hidden = !d.held; $("unpaid").hidden = !d.unpaid.length;
+  $("summary").hidden = $("runs-panel").hidden = $("track-panel").hidden = !d.bills; $("queue").hidden = !d.held; $("unpaid").hidden = !d.unpaid.length;
 
   const figure = (label, value, detail) => {
     const box = make("div"); box.append(make("span", label), make("strong", value), make("p", detail)); return box;
@@ -253,9 +254,8 @@ async function refresh() {
     figure("Duplicates caught", d.duplicates_held + d.duplicates_rejected, `${d.duplicates_held} likely, ${d.duplicates_rejected} exact`),
     figure("Needed no person", (d.no_person_percent ?? 0) + "%", `${d.approved} of ${bills(d.bills)} approved by the rules`));
   $("queue-count").textContent = bills(d.held); $("runs-count").textContent = bills(d.bills);
-  const groups = [["c-ok", "approved by the rules", d.approved], ["c-hold", "waiting for a person", d.held],
-    ["c-person", "decided by a person", d.runs.filter(run => run.review).length],
-    ["c-problem", "rejected or sent back by the rules", d.runs.filter(run => LOOK[run.decision] === "problem").length]].filter(([, , n]) => n);
+  const groups = [["c-paid", "Paid"], ["c-ok", "To be paid"], ["c-hold", "On hold"], ["c-back", "Sent back"], ["c-problem", "Rejected"]]
+    .map(([look, status]) => [look, status.toLowerCase(), d.runs.filter(run => run.status === status).length]).filter(([, , n]) => n);
   const bar = make("div", "", "bar-chart"); bar.append(...groups.map(([look, , n]) => part(look, n)));
   $("outcomes").replaceChildren(bar, legend(groups.map(([look, words, n]) => [look, `${n} ${words}`])));
 
@@ -279,12 +279,28 @@ async function refresh() {
     line.append(make("strong", money(bill.total) ?? "No amount"), words, paid);
     return line;
   }));
+  const late = new Set(d.unpaid.filter(bill => bill.days_left !== null && bill.days_left < 0).map(bill => bill.id));
+  const payment = run => run.status === "Paid" ? ["Paid " + paidDay(run.paid_at), "chip ok"] : late.has(run.id) ? ["Late", "chip problem"]
+    : run.status === "To be paid" ? ["Not paid yet"] : run.status === "On hold" ? ["Paused"] : ["None due"];
+  showTrack(d.track);
   $("runs").replaceChildren(...d.runs.map(run => {
-    const line = make("tr"), first = make("td"), decision = make("td"), open = make("button", run.case_number);
+    const line = make("tr"), first = make("td"), decision = make("td"), pay = make("td"), open = make("button", run.case_number);
     open.onclick = () => openPast(run.id); first.append(open);
     decision.append(make("span", run.review ? `${run.review} by a person` : run.decision, "chip " + LOOK[run.review ?? run.decision]));
+    pay.append(make("span", ...payment(run)));
     line.append(first, make("td", run.vendor_name ?? "Unknown"), make("td", run.invoice_number ?? "None"),
-      make("td", money(run.amount) ?? "None", "num"), decision, make("td", run.reason));
+      make("td", money(run.amount) ?? "None", "num"), decision, pay, make("td", run.reason));
+    return line;
+  }));
+}
+function showTrack(events) {
+  $("track").replaceChildren(...events.map(event => {
+    const line = make("tr"), first = make("td"), what = make("td"), open = make("button", event.case_number);
+    open.onclick = () => openPast(event.id); first.append(open);
+    const look = event.what === "Marked as paid" ? "ok" : LOOK[event.what] ?? "ok";
+    what.append(make("span", event.what, "chip " + look));
+    const when = new Date(event.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    line.append(first, make("td", when), what, make("td", event.by), make("td", [event.vendor_name, event.invoice_number].filter(Boolean).join(", ")));
     return line;
   }));
 }

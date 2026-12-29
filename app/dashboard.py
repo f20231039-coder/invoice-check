@@ -32,6 +32,13 @@ def unpaid(cases, today):
     return sorted(bills, key=lambda bill: (bill["due"] is None, bill["due"] or ""))
 
 
+def status(case):
+    """Where the bill is now: Paid, To be paid, On hold, Sent back or Rejected."""
+    if is_approved(case):
+        return "Paid" if case["paid_at"] else "To be paid"
+    return (case["review"] or case["result"])["decision"]
+
+
 def one_run(case):
     """One line of the list of past bills."""
     result, reading = case["result"], case["reading"]
@@ -47,7 +54,26 @@ def one_run(case):
         "decision": result["decision"],
         "review": case["review"]["decision"] if case["review"] else None,
         "reason": result["reason"],
+        "status": status(case),
+        "paid_at": case["paid_at"],
     }
+
+
+def track_record(cases):
+    """Everything that happened to every bill, newest first: what, when, and whether the rules or a person did it."""
+    events = []
+    for case in cases:
+        result, review = case["result"], case["review"]
+        events.append((result.get("at") or case["received_at"], "Rules", result["decision"], case))
+        if review:
+            order = f" for {review['po_number']}" if review["po_number"] and review["decision"] == "Approved" else ""
+            events.append((review["at"], "A person", review["decision"] + order, case))
+        if case["paid_at"]:
+            events.append((case["paid_at"], "A person", "Marked as paid", case))
+    events.sort(key=lambda event: event[0])         # events in the same second keep their order
+    return [{"at": at, "by": by, "what": what, "id": case["id"], "case_number": case["case_number"],
+             "vendor_name": case["reading"]["vendor_name"], "invoice_number": case["reading"]["invoice_number"]}
+            for at, by, what, case in reversed(events)]
 
 
 def summary(cases, today=None):
@@ -66,4 +92,5 @@ def summary(cases, today=None):
         "approved": approved,
         "no_person_percent": round(100 * approved / len(results)) if results else None,
         "runs": [one_run(case) for case in reversed(cases)],
+        "track": track_record(cases),
     }

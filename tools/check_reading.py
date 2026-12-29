@@ -1,7 +1,7 @@
 """Reads every sample with the real AI and compares each value with what was printed.
 
 Run:  python -X utf8 tools/check_reading.py
-Uses at least 6 of the day's free AI requests. Reads 3 bills at a time. Does not touch the demo's history.
+Uses at least 8 of the day's free AI requests. Reads 3 bills at a time. Does not touch the demo's history.
 """
 import sys
 import time

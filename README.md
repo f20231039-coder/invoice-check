@@ -29,7 +29,7 @@ Every vendor, order and bill here is made up. Please upload made-up bills only: 
 | `app/dashboard.py` | Counts the dashboard numbers |
 | `app/static/` | The screens |
 | `data/` | The made-up vendors and orders |
-| `samples/` | The six demo invoices, named by case |
+| `samples/` | The eight demo invoices, named by case |
 | `test-invoices/` | The 30 test bills, the right answers and the results |
 | `tests/` | Automatic tests |
 | `tools/` | Scripts that made the made-up bills and ran the 30-bill test |
@@ -58,7 +58,13 @@ Then open http://127.0.0.1:8000. To run the automatic tests: `pip install pytest
 On a laptop, in one SQLite file. Online (Vercel), in a small Postgres database, because Vercel does not keep files.
 It needs two settings there: `GEMINI_API_KEY` and `DATABASE_URL`.
 
+## What the dashboard shows
+- Where every bill is now: paid, to be paid, on hold, sent back or rejected
+- What is waiting for a person, and what is approved but not paid yet (late ones in red)
+- A track record of every action: what, when, and whether the rules or a person did it
+
 ## What it can't do
 - It doesn't know whether the goods arrived
 - It isn't connected to a bank, so a person marks bills as paid
+- It has no logins, so the track record says "A person", not who
 - It doesn't check for changed bank details

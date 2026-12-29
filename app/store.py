@@ -115,8 +115,9 @@ def save_reading(invoice_id, reading):
 
 
 def save_result(invoice_id, result):
+    """Keeps the rules' decision and when it was made."""
     with connect() as run:
-        run("UPDATE invoices SET result = ? WHERE id = ?", json.dumps(result), invoice_id)
+        run("UPDATE invoices SET result = ? WHERE id = ?", json.dumps({**result, "at": now()}), invoice_id)
 
 
 def save_review(invoice_id, choice, po_number, email):
