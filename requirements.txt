@@ -4,3 +4,4 @@ google-genai==3.9.0
 python-dotenv==1.2.4
 httpx2==2.16.2
 pydantic==2.14.4
+psycopg[binary]==3.3.11

@@ -1,5 +1,7 @@
 """Checks steps 1 and 2 without calling the real AI."""
 import json
+import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from types import SimpleNamespace
 
@@ -17,7 +19,12 @@ ANSWER = {"is_invoice": True, "vendor_name": "Deccan Print Works", "invoice_numb
 
 @pytest.fixture
 def web(tmp_path, monkeypatch):
+    """A fresh, empty app. Set TEST_DATABASE_URL to run the same tests on Postgres. It wipes that database."""
     monkeypatch.setattr(store, "STORAGE", tmp_path / "storage")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    if url := os.getenv("TEST_DATABASE_URL"):
+        monkeypatch.setenv("DATABASE_URL", url)
+        store.reset()
     monkeypatch.setattr(reader, "WAIT_SECONDS", 0)
     return TestClient(main.app)
 
@@ -197,3 +204,21 @@ def test_unpaid_bills_are_listed_until_a_person_marks_them(web, run_bill):
 def test_a_rejected_bill_is_never_listed_as_unpaid(web, run_bill):
     run_bill(NILGIRI), run_bill(NILGIRI)
     assert len(web.get("/api/dashboard").json()["unpaid"]) == 1
+
+
+def test_online_without_a_database_says_so(web, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    answer = web.get("/api/dashboard")
+    assert answer.status_code == 500 and "database is not connected" in answer.json()["detail"]
+
+
+def test_two_bills_at_once_cannot_both_use_the_same_balance(web, monkeypatch):
+    ids = []
+    for number in ("INV-0019", "INV-0020"):                    # 60,000 each, but the order is for 80,000
+        case = web.post("/api/samples/case-2-INV-0019").json()
+        store.save_reading(case["id"], {**NILGIRI, "invoice_number": number, "invoice_date": f"2026-12-{number[-2:]}"})
+        ids.append(case["id"])
+    with ThreadPoolExecutor(2) as pool:
+        decisions = list(pool.map(lambda i: web.post(f"/api/invoices/{i}/check").json()["result"]["decision"], ids))
+    assert decisions.count("Approved") == 1

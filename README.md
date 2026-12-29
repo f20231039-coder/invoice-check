@@ -36,6 +36,10 @@ Needs Python 3.13. Copy `.env.example` to `.env` and paste in a free Gemini key.
 
 Then open http://127.0.0.1:8000. To run the automatic tests: `pip install pytest`, then `python -m pytest`.
 
+## Where it keeps things
+On a laptop, in one SQLite file. Online (Vercel), in a small Postgres database, because Vercel does not keep files.
+It needs two settings there: `GEMINI_API_KEY` and `DATABASE_URL`.
+
 ## What it can't do
 - It doesn't know whether the goods arrived
 - It isn't connected to a bank, so a person marks bills as paid

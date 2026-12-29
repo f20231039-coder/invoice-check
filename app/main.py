@@ -1,12 +1,11 @@
 """The web app: receive an invoice, read it with AI, then decide with fixed rules."""
-import threading
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -14,7 +13,7 @@ from app import dashboard, emails, reader, rules, store
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
-MAX_BYTES = 10 * 1024 * 1024
+MAX_BYTES = 4 * 1024 * 1024         # the online host refuses anything over 4.5 MB
 SAMPLES = {
     "case-0-INV-0012": {"case": "0", "title": "Clean bill, 20 chairs", "vendor": "Nilgiri Office Supplies"},
     "case-1-scan-INV-12": {"case": "1", "title": "Same bill, scanned", "vendor": "Nilgiri Office Supplies"},
@@ -23,9 +22,13 @@ SAMPLES = {
     "case-4a-1-percent-over": {"case": "4a", "title": "Price 1% higher", "vendor": "Kaveri Packaging"},
     "case-4b-10-percent-over": {"case": "4b", "title": "Price 10% higher", "vendor": "Kaveri Packaging"},
 }
-one_at_a_time = threading.Lock()  # two bills must not both use the same remaining balance
 app = FastAPI(title="Invoice check")
 app.mount("/static", StaticFiles(directory=ROOT / "app/static"))
+
+
+@app.exception_handler(store.NoDatabase)
+def no_database(request, error):
+    return JSONResponse({"detail": str(error)}, 500)
 
 
 def find(invoice_id):
@@ -58,7 +61,7 @@ async def receive_upload(request: Request, file_name: str = "invoice.pdf"):
     async for chunk in request.stream():
         pdf += chunk
         if len(pdf) > MAX_BYTES:
-            raise HTTPException(413, "That file is over 10 MB. Please upload a smaller PDF.")
+            raise HTTPException(413, "That file is over 4 MB. Please upload a smaller PDF.")
     if not pdf.startswith(b"%PDF"):
         raise HTTPException(400, "That file is not a PDF. Please upload the invoice as a PDF.")
     return store.receive(file_name[:200], pdf)
@@ -69,7 +72,7 @@ def read(invoice_id: int):
     if find(invoice_id)["reading"]:
         return find(invoice_id)
     try:
-        reading = reader.read_invoice(store.pdf_path(invoice_id).read_bytes())
+        reading = reader.read_invoice(store.pdf(invoice_id))
     except reader.ReadError as error:
         raise HTTPException(502, str(error))
     store.save_reading(invoice_id, reading)
@@ -78,7 +81,7 @@ def read(invoice_id: int):
 
 @app.post("/api/invoices/{invoice_id}/check")
 def check(invoice_id: int):
-    with one_at_a_time:
+    with store.one_at_a_time():
         invoice = find(invoice_id)
         if not invoice["reading"]:
             raise HTTPException(409, "This invoice has not been read yet.")
@@ -100,7 +103,7 @@ class Choice(BaseModel):
 @app.post("/api/invoices/{invoice_id}/review")
 def review(invoice_id: int, choice: Choice):
     """A person decides a bill the rules put on hold."""
-    with one_at_a_time:
+    with store.one_at_a_time():
         invoice = find(invoice_id)
         result = invoice["result"]
         if not result or result["decision"] != rules.HOLD:
@@ -120,7 +123,7 @@ def review(invoice_id: int, choice: Choice):
 @app.post("/api/invoices/{invoice_id}/paid")
 def paid(invoice_id: int):
     """A person marks an approved bill as paid."""
-    with one_at_a_time:
+    with store.one_at_a_time():
         invoice = find(invoice_id)
         if not dashboard.is_approved(invoice):
             raise HTTPException(409, "Only an approved bill can be marked as paid.")
@@ -151,14 +154,14 @@ def get_tolerance():
 
 @app.put("/api/tolerance")
 def set_tolerance(setting: Setting):
-    with one_at_a_time:
+    with store.one_at_a_time():
         store.set_tolerance(setting.percent)
     return get_tolerance()
 
 
 @app.post("/api/reset")
 def reset():
-    with one_at_a_time:
+    with store.one_at_a_time():
         store.reset()
     return {"ok": True}
 
@@ -166,5 +169,4 @@ def reset():
 @app.get("/api/invoices/{invoice_id}/pdf")
 def pdf(invoice_id: int):
     find(invoice_id)
-    return FileResponse(store.pdf_path(invoice_id), media_type="application/pdf",
-                        headers={"Cache-Control": "no-store"})
+    return Response(store.pdf(invoice_id), media_type="application/pdf", headers={"Cache-Control": "no-store"})

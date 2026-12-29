@@ -50,7 +50,7 @@ def read_invoice(pdf):
     """Ask the main model, then the backup. If both are busy, wait a moment and try the main one again."""
     key = os.getenv("GEMINI_API_KEY")
     if not key:
-        raise ReadError("The AI key is missing. Add GEMINI_API_KEY to the .env file and restart the app.")
+        raise ReadError("The AI key is missing. Add GEMINI_API_KEY to the .env file, or to the settings of the online host, and restart the app.")
     client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=15_000))
     main_model = os.getenv("GEMINI_MODEL") or MAIN_MODEL
     for model in (main_model, BACKUP_MODEL):
