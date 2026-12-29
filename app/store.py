@@ -147,11 +147,15 @@ def tolerance():
 
 def set_tolerance(percent):
     with connect() as run:
-        run("INSERT INTO settings VALUES ('tolerance', ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", str(percent))
+        run("INSERT INTO settings VALUES ('tolerance', ?) "
+            "ON CONFLICT (name) DO UPDATE SET value = excluded.value", str(percent))
 
 
 def history(this_id):
-    """Every other bill that already has a decision, in the form the rules need. A person's choice replaces the rules'."""
+    """Every other bill that already has a decision, in the form the rules need.
+
+    A person's choice replaces the rules'.
+    """
     bills = []
     for case in decided():
         if case["id"] == this_id:
@@ -159,8 +163,9 @@ def history(this_id):
         record = case["result"]["record"]
         if record and record["net"] is not None:
             final = case["review"] or {"decision": case["result"]["decision"], "po_number": record["po_number"]}
-            bills.append({**record, "po_number": final["po_number"], "net": Decimal(record["net"]), "quantity": Decimal(record["quantity"]),
-                          "decision": final["decision"], "case_number": case["case_number"]})
+            bills.append({**record, "net": Decimal(record["net"]), "quantity": Decimal(record["quantity"]),
+                          "po_number": final["po_number"], "decision": final["decision"],
+                          "case_number": case["case_number"]})
     return bills
 
 

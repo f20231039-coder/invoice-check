@@ -4,6 +4,8 @@ Takes an invoice PDF, finds the matching order, and says whether to pay it, with
 
 **AI reads the invoice, fixed rules make the decision, and a person handles anything doubtful.**
 
+Live demo: https://invoice-check-beta.vercel.app
+
 Every vendor, order and bill here is made up. Please upload made-up bills only: everyone with the link shares the same demo.
 
 ## How it works
@@ -15,6 +17,22 @@ Every vendor, order and bill here is made up. Please upload made-up bills only: 
 6. **Check history** for the same bill sent before
 7. **Decide**, using a fixed table in `app/rules.py`
 8. **Act**: draft the email. A person checks and sends it
+
+## What is in each folder
+| Folder or file | What it holds |
+|---|---|
+| `app/main.py` | The web app: receives clicks and uploads, and calls the steps in order |
+| `app/reader.py` | Step 2: the AI reads the invoice |
+| `app/rules.py` | Steps 3 to 7: the decision table and every check |
+| `app/emails.py` | Step 8: the email drafts |
+| `app/store.py` | Saves the bills, results and settings |
+| `app/dashboard.py` | Counts the dashboard numbers |
+| `app/static/` | The screens |
+| `data/` | The made-up vendors and orders |
+| `samples/` | The six demo invoices, named by case |
+| `test-invoices/` | The 30 test bills, the right answers and the results |
+| `tests/` | Automatic tests |
+| `tools/` | Scripts that made the made-up bills and ran the 30-bill test |
 
 ## Test on 30 made-up bills
 The right answers were written down first (`test-invoices/answers.csv`).

@@ -9,8 +9,10 @@ SIGN_OFF = "Thank you,\nAccounts Payable\nMalabar Learning Centre"
 
 # One request for each row of the decision table
 ASK = {
-    "duplicate": "We will not process this copy. If it is meant to be a new bill, please send it with a new invoice number.",
-    "number used before": "Please tell us which amount is right. If this is a corrected bill, please confirm it replaces the earlier one.",
+    "duplicate": "We will not process this copy. "
+                 "If it is meant to be a new bill, please send it with a new invoice number.",
+    "number used before": "Please tell us which amount is right. "
+                          "If this is a corrected bill, please confirm it replaces the earlier one.",
     "looks like an earlier bill": "Is this a new bill, or another copy of the earlier one?",
     "price too high": "Please send a corrected invoice, or tell us who agreed the new price.",
     "over what is left": "Please send a corrected invoice, or tell us who agreed the extra amount.",
@@ -29,9 +31,11 @@ def draft(result, reading, vendors):
     name = reading["invoice_number"] or "without a number"
     if result["row"] == "not an invoice":
         return {"to": "", "subject": "The file you sent is not an invoice",
-                "body": f"Hello,\n\nThe file you sent does not look like an invoice. Please send the invoice as a PDF.\n\n{SIGN_OFF}"}
+                "body": "Hello,\n\nThe file you sent does not look like an invoice. "
+                        f"Please send the invoice as a PDF.\n\n{SIGN_OFF}"}
     if result["row"] == "vendor not approved":
-        return {"to": PURCHASING, "subject": f"Do we know this vendor? {reading['vendor_name'] or 'No name on the bill'}",
+        return {"to": PURCHASING,
+                "subject": f"Do we know this vendor? {reading['vendor_name'] or 'No name on the bill'}",
                 "body": f"Hello,\n\nWe received invoice {name} and put it on hold. {result['reason']}\n\n"
                         f"Did anyone order from them? If so, please have them added to the approved list.\n\n{SIGN_OFF}"}
 
@@ -45,12 +49,15 @@ def draft(result, reading, vendors):
 def after_review(decision, result, reading, vendors):
     """The email that replaces the first draft once a person has decided."""
     if result["row"] == "vendor not approved":
-        return {"to": PURCHASING, "subject": f"{reading['vendor_name'] or 'Unnamed vendor'}: bill {decision.lower()}",
-                "body": f"Hello,\n\nA reviewer {decision.lower()} invoice {reading['invoice_number'] or 'without a number'} "
-                        f"from this vendor, which is not on the approved list. Please check whether to add them.\n\n{SIGN_OFF}"}
+        name = reading["invoice_number"] or "without a number"
+        return {"to": PURCHASING,
+                "subject": f"{reading['vendor_name'] or 'Unnamed vendor'}: bill {decision.lower()}",
+                "body": f"Hello,\n\nA reviewer {decision.lower()} invoice {name} from this vendor, "
+                        f"which is not on the approved list. Please check whether to add them.\n\n{SIGN_OFF}"}
     if decision == "Approved":
         return to_vendor(reading, vendors, "approved", APPROVED)
-    return to_vendor(reading, vendors, "not accepted", f"We reviewed it and cannot accept it:\n- {for_vendor(result['reason'])}\n\n"
+    return to_vendor(reading, vendors, "not accepted",
+                     f"We reviewed it and cannot accept it:\n- {for_vendor(result['reason'])}\n\n"
                      "If you think this is wrong, please reply to this email.")
 
 

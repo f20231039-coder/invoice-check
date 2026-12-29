@@ -83,7 +83,10 @@ def tidy(reading):
 
 
 def due_date(reading):
-    """When the bill must be paid: the printed date, or the invoice date plus the printed days. None if neither is there."""
+    """When the bill must be paid: the printed date, or the invoice date plus the printed days.
+
+    None if neither is there.
+    """
     if is_date(reading.get("due_date")):
         return date.fromisoformat(reading["due_date"])
     days = reading.get("payment_days")
@@ -93,10 +96,11 @@ def due_date(reading):
 
 
 def missing_details(bill):
+    items = bill["items"] and all(i["quantity"] and i["unit_price"] and i["amount"] for i in bill["items"])
     return [name for name, ok in [
         ("invoice number", bill["invoice_number"]), ("invoice date", is_date(bill["invoice_date"])),
         ("total", bill["total"]), ("before-tax amount", bill["net"]),
-        ("item details", bill["items"] and all(i["quantity"] and i["unit_price"] and i["amount"] for i in bill["items"])),
+        ("item details", items),
     ] if not ok]
 
 
@@ -205,7 +209,8 @@ def check_history(bill, history):
         close = [h for h in same_day if digits(h["invoice_number"]) == digits(bill["invoice_number"]) != ""]
         old = (close or same_day)[0]
         state = {HOLD: "already on hold", REJECTED: "already rejected"}.get(old["decision"], "already approved")
-        return ("looks like an earlier bill", f"Looks like {old['invoice_number'] or old['case_number']}, {state}: same vendor, date and amount, "
+        return ("looks like an earlier bill",
+                f"Looks like {old['invoice_number'] or old['case_number']}, {state}: same vendor, date and amount, "
                 f"with a {'slightly ' if close else ''}different number.", old)
     return None
 
@@ -224,9 +229,11 @@ def what_would_pass(bill, rows, order, shown, history, tolerance):
         needs.append(("Needs the vendor added to the approved list. The order is checked after that.",
                       "the vendor added to the approved list"))
     if "number used before" in rows:
-        needs.append(("Can be released if the vendor confirms the right amount.", "the vendor to confirm the right amount"))
+        needs.append(("Can be released if the vendor confirms the right amount.",
+                      "the vendor to confirm the right amount"))
     if "looks like an earlier bill" in rows:
-        needs.append(("Can be released if the vendor confirms it's a separate bill.", "the vendor to confirm it's a separate bill"))
+        needs.append(("Can be released if the vendor confirms it's a separate bill.",
+                      "the vendor to confirm it's a separate bill"))
     if "price too high" in rows or "over what is left" in rows:
         needs.append(passing_amount(bill, order, history, tolerance))
     if "no clear order" in rows:
@@ -257,11 +264,13 @@ def passing_amount(bill, order, history, tolerance):
     price, amount = order["unit_price"] * allowed, left * allowed
     quantity, most = sum(i["quantity"] for i in bill["items"]), int(quantity_left * allowed)
     if not amount or not most:
-        return (f"Nothing is left on {order['po_number']}, so it needs a new or larger order.", f"a new or larger order than {order['po_number']}")
+        return (f"Nothing is left on {order['po_number']}, so it needs a new or larger order.",
+                f"a new or larger order than {order['po_number']}")
     if quantity <= quantity_left * allowed:         # the quantity is fine, so one price settles it
         words = f"{money(paise(min(price, amount / quantity)))} per {one_of(order['item'])} or less"
         return f"Would pass at {words}.", f"a price of {words}"
-    words = f"{money(paise(min(amount, most * price)))} or less before tax, for up to {count(most)} {order['item'].lower().split()[-1]}"
+    items = f"{count(most)} {order['item'].lower().split()[-1]}"
+    words = f"{money(paise(min(amount, most * price)))} or less before tax, for up to {items}"
     if max(i["unit_price"] for i in bill["items"]) > price:
         words += f" at {money(paise(price))} each or less"
     return f"Would pass at {words}.", words
@@ -311,7 +320,8 @@ def side_by_side(bill, orders, history, earlier, tolerance):
     names = ", ".join(i["description"] or "?" for i in items) or None
     tables.append(table("Compared with the order" + ("s that could fit" if len(orders) > 1 else ""),
                         ["This invoice"] + [o["po_number"] for o in orders], [
-        ("Order number", (bill["po_number"], "" if bill["po_number"] else "note"), *[(o["po_number"], "") for o in orders]),
+        ("Order number", (bill["po_number"], "" if bill["po_number"] else "note"),
+         *[(o["po_number"], "") for o in orders]),
         ("Item", (names, item_state(orders[0]) if names else "bad"), *[(o["item"], item_state(o)) for o in orders]),
         row("Quantity", sum(i["quantity"] for i in items) if whole else None, count,
             [left_of(q, o["quantity"], count) for o, (_, _, q) in zip(orders, left)]),
@@ -325,9 +335,10 @@ def run(reading, vendors, orders, history, tolerance=TOLERANCE):
     """Runs steps 3 to 7. `history` is every earlier bill with its decision."""
     if not reading["is_invoice"]:
         reason = "This does not look like an invoice, so it goes back to the sender."
-        return {"decision": SENT_BACK, "row": "not an invoice", "rows": ["not an invoice"], "reason": reason, "others": [],
-                "to_pass": "Needs the invoice itself, as a PDF.",
-                "steps": [{"number": 7, "state": "problem", "text": SENT_BACK}], "tables": [], "orders": [], "balance": None, "record": None}
+        return {"decision": SENT_BACK, "row": "not an invoice", "rows": ["not an invoice"],
+                "reason": reason, "others": [], "to_pass": "Needs the invoice itself, as a PDF.",
+                "steps": [{"number": 7, "state": "problem", "text": SENT_BACK}],
+                "tables": [], "orders": [], "balance": None, "record": None}
     bill, findings, steps = tidy(reading), [], []
 
     def add(step, found, good, skipped=False):
@@ -352,9 +363,11 @@ def run(reading, vendors, orders, history, tolerance=TOLERANCE):
     can_compare = order and bill["net"] is not None and bill["items"] \
         and all(i["quantity"] and i["unit_price"] for i in bill["items"])
     if can_compare:
-        add(5, list(compare(bill, order, history, tolerance)), "Item, quantity and price agree, and enough is left on the order.")
+        add(5, list(compare(bill, order, history, tolerance)),
+            "Item, quantity and price agree, and enough is left on the order.")
     else:
-        add(5, [], "Skipped: " + ("the bill's details are incomplete." if order else "there is no single order to compare with."), True)
+        why = "the bill's details are incomplete" if order else "there is no single order to compare with"
+        add(5, [], f"Skipped: {why}.", skipped=True)
 
     earlier = check_history(bill, history)
     add(6, [earlier] if earlier else [], "Not seen before.")

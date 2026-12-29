@@ -87,10 +87,12 @@ def check(invoice_id: int):
             raise HTTPException(409, "This invoice has not been read yet.")
         if not invoice["result"]:
             vendors = store.vendors()
-            result = rules.run(invoice["reading"], vendors, store.orders(), store.history(invoice_id), store.tolerance())
+            result = rules.run(invoice["reading"], vendors, store.orders(),
+                               store.history(invoice_id), store.tolerance())
             result["email"] = email = emails.draft(result, invoice["reading"], vendors)
-            result["steps"].append({"number": 8, "state": "ok", "text": "Email drafted"
-                                    + (f" to {email['to']}" if email["to"] else "") + ". A person checks and sends it."})
+            to = f" to {email['to']}" if email["to"] else ""
+            result["steps"].append({"number": 8, "state": "ok",
+                                    "text": f"Email drafted{to}. A person checks and sends it."})
             store.save_result(invoice_id, result)
     return find(invoice_id)
 
