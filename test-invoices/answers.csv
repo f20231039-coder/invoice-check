@@ -1,0 +1,31 @@
+﻿file,right_decision,why,page,vendor,number,date,po,before_tax,total,due
+test-01.pdf,Approved,matches,clean,Sahyadri Stationers,S-501,2026-12-02,PO-2001,24000,28320.00,2027-01-01
+test-02.pdf,Approved,"matches, uses all of PO-2003",clean,Godavari Electricals,GE/26/071,2026-12-02,PO-2003,70000,82600.00,2027-01-16
+test-03.pdf,Approved,"matches, handwritten style",scan,Malwa Furniture House,88,2026-12-03,PO-2005,34000,40120.00,
+test-04.pdf,Approved,"matches, scan",scan,Nilgiri Office Supplies,INV-0031,2026-12-03,PO-2007,63000,74340.00,2027-01-15
+test-05.pdf,Approved,matches,clean,Deccan Print Works,DPW/131,2026-12-04,PO-2009,32500.00,38350.0000,
+test-06.pdf,Approved,"matches, day/month date",clean,Kaveri Packaging,KP-420,2026-12-05,PO-2011,6000,7080.00,2026-12-20
+test-07.pdf,Rejected,exact copy of S-501,poor,Sahyadri Stationers,S-501,2026-12-02,PO-2001,24000,28320.00,
+test-08.pdf,On hold,S-501 again with another number,clean,Sahyadri Stationers,S/0501,2026-12-02,PO-2001,24000,28320.00,
+test-09.pdf,On hold,nothing is left on PO-2003,clean,Godavari Electricals,GE/26/072,2026-12-08,PO-2003,1750,2065.00,
+test-10.pdf,On hold,price 4.7% too high,photo,Malwa Furniture House,89,2026-12-08,PO-2005,53400,63012.00,
+test-11.pdf,Approved with a note,price 1.6% high,clean,Malwa Furniture House,90,2026-12-09,PO-2006,130000,153400.00,
+test-12.pdf,Approved,"no order number, but only PO-2004 fits",clean,Godavari Electricals,GE/26/075,2026-12-09,,36000,42480.00,
+test-13.pdf,On hold,"no order number, two chair orders fit",clean,Nilgiri Office Supplies,INV-0033,2026-12-09,,20900,24662.00,
+test-14.pdf,Sent back,invoice number missing,clean,Kaveri Packaging,,2026-12-10,PO-2011,3000,3540.00,
+test-15.pdf,Sent back,total is ₹900 too high,clean,Sahyadri Stationers,S-507,2026-12-10,PO-2002,9000,11520.00,
+test-16.pdf,Sent back,date missing,scan,Deccan Print Works,DPW/134,,PO-2010,32000.00,37760.0000,
+test-17.pdf,On hold,vendor not on the approved list,clean,Coromandel Traders,CT-19,2026-12-11,PO-2001,12000,14160.00,
+test-18.pdf,Sent back,"a quotation, not a bill",clean,Malwa Furniture House,Q-14,2026-12-11,,32000,37760.00,
+test-19.pdf,On hold,another vendor's order number,clean,Kaveri Packaging,KP-424,2026-12-11,PO-2009,3000,3540.00,
+test-20.pdf,On hold,INV-0031 used again for another amount,clean,Nilgiri Office Supplies,INV-0031,2026-12-12,PO-2007,52500,61950.00,
+test-21.pdf,Approved,"matches, the rest of PO-2007",photo,Nilgiri Office Supplies,INV-0035,2026-12-14,PO-2007,63000,74340.00,
+test-22.pdf,Approved with a note,price 1.7% high,scan,Kaveri Packaging,KP-427,2026-12-14,PO-2011,12200.00,14396.0000,
+test-23.pdf,Approved with a note,exactly 2% over the order,clean,Kaveri Packaging,KP-428,2026-12-15,PO-2012,18360,21664.80,
+test-24.pdf,Approved,"same goods, worded differently",clean,Sahyadri Stationers,S-519,2026-12-15,PO-2001,12000,14160.00,
+test-25.pdf,On hold,item is not on the order,clean,Malwa Furniture House,93,2026-12-16,PO-2005,4500,5310.00,
+test-26.pdf,Approved,a real second bill for the same amount,sideways,Sahyadri Stationers,S-512,2026-12-16,PO-2001,24000,28320.00,
+test-27.pdf,Approved,"matches, two lines",clean,Nilgiri Office Supplies,INV-0038,2026-12-17,PO-2008,64000,75520.00,
+test-28.pdf,Approved,"matches, very poor scan",poor,Godavari Electricals,GE/26/081,2026-12-17,PO-2004,18000,21240.00,
+test-29.pdf,On hold,one of two items is not on the order,clean,Sahyadri Stationers,S-522,2026-12-18,PO-2001,6300,7434.00,
+test-30.pdf,Sent back,"a delivery note, not a bill",clean,Deccan Print Works,DC-77,2026-12-18,PO-2010,32000.00,37760.0000,

@@ -1,0 +1,42 @@
+# Invoice check
+
+Takes an invoice PDF, finds the matching order, and says whether to pay it, with the reason and the evidence.
+
+**AI reads the invoice, fixed rules make the decision, and a person handles anything doubtful.**
+
+Every vendor, order and bill here is made up. Please upload made-up bills only: everyone with the link shares the same demo.
+
+## How it works
+1. **Receive** the PDF and give it a case number
+2. **Read** it with AI (Gemini). This is the only step that uses AI
+3. **Check** that nothing is missing and the sums add up
+4. **Find** the order
+5. **Compare** item, quantity, price and what is left on the order
+6. **Check history** for the same bill sent before
+7. **Decide**, using a fixed table in `app/rules.py`
+8. **Act**: draft the email. A person checks and sends it
+
+## Test on 30 made-up bills
+The right answers were written down first (`test-invoices/answers.csv`).
+
+| | First run | After one fix, same bills |
+|---|---|---|
+| Right decision | 28 of 30 | 28 of 30 |
+| Bad bills wrongly approved | 1 of 15 | 0 of 15 |
+| Good bills wrongly stopped | 1 of 15 | 1 of 15 |
+
+The bad bill was a blurry copy: the AI misread one digit of its number, so it looked new.
+Now the same vendor, date and amount is enough to put a bill on hold.
+
+## Run it on your computer
+Needs Python 3.13. Copy `.env.example` to `.env` and paste in a free Gemini key.
+
+    pip install -r requirements.txt
+    python -m uvicorn app.main:app --port 8000
+
+Then open http://127.0.0.1:8000. To run the automatic tests: `pip install pytest`, then `python -m pytest`.
+
+## What it can't do
+- It doesn't know whether the goods arrived
+- It isn't connected to a bank, so a person marks bills as paid
+- It doesn't check for changed bank details

@@ -1,0 +1,614 @@
+{
+ "test-01.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S-501",
+  "invoice_date": "2026-12-02",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": 30,
+  "items": [
+   {
+    "description": "A4 paper reams",
+    "quantity": 100.0,
+    "unit_price": 240.0,
+    "amount": 24000.0
+   }
+  ],
+  "amount_before_tax": 24000.0,
+  "tax": 4320.0,
+  "total": 28320.0
+ },
+ "test-02.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Godavari Electricals",
+  "invoice_number": "GE/26/071",
+  "invoice_date": "2026-12-02",
+  "po_number": "PO-2003",
+  "due_date": null,
+  "payment_days": 45,
+  "items": [
+   {
+    "description": "LED tube lights",
+    "quantity": 200.0,
+    "unit_price": 350.0,
+    "amount": 70000.0
+   }
+  ],
+  "amount_before_tax": 70000.0,
+  "tax": 12600.0,
+  "total": 82600.0
+ },
+ "test-03.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Malwa Furniture House",
+  "invoice_number": "88",
+  "invoice_date": "2026-03-12",
+  "po_number": "PO-2005",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Steel cupboards",
+    "quantity": 4.0,
+    "unit_price": 8500.0,
+    "amount": 34000.0
+   }
+  ],
+  "amount_before_tax": 34000.0,
+  "tax": 6120.0,
+  "total": 40120.0
+ },
+ "test-04.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Nilgiri Office Supplies",
+  "invoice_number": "INV-0031",
+  "invoice_date": "2026-12-03",
+  "po_number": "PO-2007",
+  "due_date": "2027-01-15",
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Office chairs",
+    "quantity": 30.0,
+    "unit_price": 2100.0,
+    "amount": 63000.0
+   }
+  ],
+  "amount_before_tax": 63000.0,
+  "tax": 11340.0,
+  "total": 74340.0
+ },
+ "test-05.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Deccan Print Works",
+  "invoice_number": "DPW/131",
+  "invoice_date": "2026-12-04",
+  "po_number": "PO-2009",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Exam booklets",
+    "quantity": 10000.0,
+    "unit_price": 3.25,
+    "amount": 32500.0
+   }
+  ],
+  "amount_before_tax": 32500.0,
+  "tax": 5850.0,
+  "total": 38350.0
+ },
+ "test-06.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Kaveri Packaging",
+  "invoice_number": "KP-420",
+  "invoice_date": "2026-12-05",
+  "po_number": "PO-2011",
+  "due_date": null,
+  "payment_days": 15,
+  "items": [
+   {
+    "description": "Courier bags",
+    "quantity": 1000.0,
+    "unit_price": 6.0,
+    "amount": 6000.0
+   }
+  ],
+  "amount_before_tax": 6000.0,
+  "tax": 1080.0,
+  "total": 7080.0
+ },
+ "test-07.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S-101",
+  "invoice_date": "2026-12-02",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "A4 paper reams",
+    "quantity": 100.0,
+    "unit_price": 240.0,
+    "amount": 24000.0
+   }
+  ],
+  "amount_before_tax": 24000.0,
+  "tax": 4320.0,
+  "total": 28320.0
+ },
+ "test-08.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S/0501",
+  "invoice_date": "2026-12-02",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "A4 paper reams",
+    "quantity": 100.0,
+    "unit_price": 240.0,
+    "amount": 24000.0
+   }
+  ],
+  "amount_before_tax": 24000.0,
+  "tax": 4320.0,
+  "total": 28320.0
+ },
+ "test-09.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Godavari Electricals",
+  "invoice_number": "GE/26/072",
+  "invoice_date": "2026-12-08",
+  "po_number": "PO-2003",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "LED tube lights",
+    "quantity": 5.0,
+    "unit_price": 350.0,
+    "amount": 1750.0
+   }
+  ],
+  "amount_before_tax": 1750.0,
+  "tax": 315.0,
+  "total": 2065.0
+ },
+ "test-10.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Malwa Furniture House",
+  "invoice_number": "89",
+  "invoice_date": "2026-12-08",
+  "po_number": "PO-2005",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Steel cupboards",
+    "quantity": 6.0,
+    "unit_price": 8900.0,
+    "amount": 53400.0
+   }
+  ],
+  "amount_before_tax": 53400.0,
+  "tax": 9612.0,
+  "total": 63012.0
+ },
+ "test-11.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Malwa Furniture House",
+  "invoice_number": "90",
+  "invoice_date": "2026-12-09",
+  "po_number": "PO-2006",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Study tables",
+    "quantity": 40.0,
+    "unit_price": 3250.0,
+    "amount": 130000.0
+   }
+  ],
+  "amount_before_tax": 130000.0,
+  "tax": 23400.0,
+  "total": 153400.0
+ },
+ "test-12.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Godavari Electricals",
+  "invoice_number": "GE/26/075",
+  "invoice_date": "2026-12-09",
+  "po_number": null,
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Ceiling fans",
+    "quantity": 20.0,
+    "unit_price": 1800.0,
+    "amount": 36000.0
+   }
+  ],
+  "amount_before_tax": 36000.0,
+  "tax": 6480.0,
+  "total": 42480.0
+ },
+ "test-13.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Nilgiri Office Supplies",
+  "invoice_number": "INV-0033",
+  "invoice_date": "2026-12-09",
+  "po_number": null,
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Chairs",
+    "quantity": 10.0,
+    "unit_price": 2090.0,
+    "amount": 20900.0
+   }
+  ],
+  "amount_before_tax": 20900.0,
+  "tax": 3762.0,
+  "total": 24662.0
+ },
+ "test-14.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Kaveri Packaging",
+  "invoice_number": null,
+  "invoice_date": "2026-12-10",
+  "po_number": "PO-2011",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Courier bags",
+    "quantity": 500.0,
+    "unit_price": 6.0,
+    "amount": 3000.0
+   }
+  ],
+  "amount_before_tax": 3000.0,
+  "tax": 540.0,
+  "total": 3540.0
+ },
+ "test-15.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S-507",
+  "invoice_date": "2026-12-10",
+  "po_number": "PO-2002",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Whiteboard markers",
+    "quantity": 500.0,
+    "unit_price": 18.0,
+    "amount": 9000.0
+   }
+  ],
+  "amount_before_tax": 9000.0,
+  "tax": 1620.0,
+  "total": 11520.0
+ },
+ "test-16.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Deccan Print Works",
+  "invoice_number": "DPW/134",
+  "invoice_date": null,
+  "po_number": "PO-2010",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Answer sheets",
+    "quantity": 20000.0,
+    "unit_price": 1.6,
+    "amount": 32000.0
+   }
+  ],
+  "amount_before_tax": 32000.0,
+  "tax": 5760.0,
+  "total": 37760.0
+ },
+ "test-17.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Coromandel Traders",
+  "invoice_number": "CT-19",
+  "invoice_date": "2026-12-11",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "A4 paper reams",
+    "quantity": 50.0,
+    "unit_price": 240.0,
+    "amount": 12000.0
+   }
+  ],
+  "amount_before_tax": 12000.0,
+  "tax": 2160.0,
+  "total": 14160.0
+ },
+ "test-18.pdf": {
+  "is_invoice": false,
+  "vendor_name": "Malwa Furniture House",
+  "invoice_number": "Q-14",
+  "invoice_date": "2026-12-11",
+  "po_number": null,
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Study tables",
+    "quantity": 10.0,
+    "unit_price": 3200.0,
+    "amount": 32000.0
+   }
+  ],
+  "amount_before_tax": 32000.0,
+  "tax": 5760.0,
+  "total": 37760.0
+ },
+ "test-19.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Kaveri Packaging",
+  "invoice_number": "KP-424",
+  "invoice_date": "2026-12-11",
+  "po_number": "PO-2009",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Courier bags",
+    "quantity": 500.0,
+    "unit_price": 6.0,
+    "amount": 3000.0
+   }
+  ],
+  "amount_before_tax": 3000.0,
+  "tax": 540.0,
+  "total": 3540.0
+ },
+ "test-20.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Nilgiri Office Supplies",
+  "invoice_number": "INV-0031",
+  "invoice_date": "2026-12-12",
+  "po_number": "PO-2007",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Office chairs",
+    "quantity": 25.0,
+    "unit_price": 2100.0,
+    "amount": 52500.0
+   }
+  ],
+  "amount_before_tax": 52500.0,
+  "tax": 9450.0,
+  "total": 61950.0
+ },
+ "test-21.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Nilgiri Office Supplies",
+  "invoice_number": "INV-0035",
+  "invoice_date": "2026-12-14",
+  "po_number": "PO-2007",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Office chairs",
+    "quantity": 30.0,
+    "unit_price": 2100.0,
+    "amount": 63000.0
+   }
+  ],
+  "amount_before_tax": 63000.0,
+  "tax": 11340.0,
+  "total": 74340.0
+ },
+ "test-22.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Kaveri Packaging",
+  "invoice_number": "KP-427",
+  "invoice_date": "2026-12-14",
+  "po_number": "PO-2011",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Courier bags",
+    "quantity": 2000.0,
+    "unit_price": 6.1,
+    "amount": 12200.0
+   }
+  ],
+  "amount_before_tax": 12200.0,
+  "tax": 2196.0,
+  "total": 14396.0
+ },
+ "test-23.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Kaveri Packaging",
+  "invoice_number": "KP-428",
+  "invoice_date": "2026-12-15",
+  "po_number": "PO-2012",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Packing tape rolls",
+    "quantity": 408.0,
+    "unit_price": 45.0,
+    "amount": 18360.0
+   }
+  ],
+  "amount_before_tax": 18360.0,
+  "tax": 3304.8,
+  "total": 21664.8
+ },
+ "test-24.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S-519",
+  "invoice_date": "2026-12-15",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "A4 copier paper, 75 gsm",
+    "quantity": 50.0,
+    "unit_price": 240.0,
+    "amount": 12000.0
+   }
+  ],
+  "amount_before_tax": 12000.0,
+  "tax": 2160.0,
+  "total": 14160.0
+ },
+ "test-25.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Malwa Furniture House",
+  "invoice_number": "93",
+  "invoice_date": "2026-12-16",
+  "po_number": "PO-2005",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Wooden stools",
+    "quantity": 5.0,
+    "unit_price": 900.0,
+    "amount": 4500.0
+   }
+  ],
+  "amount_before_tax": 4500.0,
+  "tax": 810.0,
+  "total": 5310.0
+ },
+ "test-26.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S-512",
+  "invoice_date": "2026-12-16",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "A4 paper reams",
+    "quantity": 100.0,
+    "unit_price": 240.0,
+    "amount": 24000.0
+   }
+  ],
+  "amount_before_tax": 24000.0,
+  "tax": 4320.0,
+  "total": 28320.0
+ },
+ "test-27.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Nilgiri Office Supplies",
+  "invoice_number": "INV-0038",
+  "invoice_date": "2026-12-17",
+  "po_number": "PO-2008",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Filing cabinets, grey",
+    "quantity": 6.0,
+    "unit_price": 6400.0,
+    "amount": 38400.0
+   },
+   {
+    "description": "Filing cabinets, black",
+    "quantity": 4.0,
+    "unit_price": 6400.0,
+    "amount": 25600.0
+   }
+  ],
+  "amount_before_tax": 64000.0,
+  "tax": 11520.0,
+  "total": 75520.0
+ },
+ "test-28.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Godavari Electricals",
+  "invoice_number": "GE/26/081",
+  "invoice_date": "2020-12-17",
+  "po_number": "PO-2004",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Ceiling fans",
+    "quantity": 10.0,
+    "unit_price": 1800.0,
+    "amount": 18000.0
+   }
+  ],
+  "amount_before_tax": 18000.0,
+  "tax": 3240.0,
+  "total": 21240.0
+ },
+ "test-29.pdf": {
+  "is_invoice": true,
+  "vendor_name": "Sahyadri Stationers",
+  "invoice_number": "S-522",
+  "invoice_date": "2026-12-18",
+  "po_number": "PO-2001",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "A4 paper reams",
+    "quantity": 20.0,
+    "unit_price": 240.0,
+    "amount": 4800.0
+   },
+   {
+    "description": "Staplers",
+    "quantity": 10.0,
+    "unit_price": 150.0,
+    "amount": 1500.0
+   }
+  ],
+  "amount_before_tax": 6300.0,
+  "tax": 1134.0,
+  "total": 7434.0
+ },
+ "test-30.pdf": {
+  "is_invoice": false,
+  "vendor_name": "Deccan Print Works",
+  "invoice_number": "DC-77",
+  "invoice_date": "2026-12-18",
+  "po_number": "PO-2010",
+  "due_date": null,
+  "payment_days": null,
+  "items": [
+   {
+    "description": "Answer sheets",
+    "quantity": 20000.0,
+    "unit_price": null,
+    "amount": null
+   }
+  ],
+  "amount_before_tax": null,
+  "tax": null,
+  "total": null
+ }
+}

@@ -1,0 +1,5 @@
+po_number,vendor_name,order_date,item,quantity,unit_price,amount_before_tax
+PO-1042,Nilgiri Office Supplies,2026-12-01,Office chairs,40,2000.00,80000.00
+PO-1050,Deccan Print Works,2026-12-03,Printed brochures,5000,5.00,25000.00
+PO-1051,Deccan Print Works,2026-12-04,Printed flyers,5000,4.90,24500.00
+PO-1060,Kaveri Packaging,2026-12-07,Packaging boxes,1000,50.00,50000.00

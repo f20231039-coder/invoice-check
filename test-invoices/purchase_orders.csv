@@ -1,0 +1,14 @@
+﻿po_number,vendor_name,item,quantity,unit_price,amount_before_tax
+PO-2001,Sahyadri Stationers,A4 paper reams,500,240,120000
+PO-2002,Sahyadri Stationers,Whiteboard markers,1000,18,18000
+PO-2003,Godavari Electricals,LED tube lights,200,350,70000
+PO-2004,Godavari Electricals,Ceiling fans,50,1800,90000
+PO-2005,Malwa Furniture House,Steel cupboards,10,8500,85000
+PO-2006,Malwa Furniture House,Study tables,40,3200,128000
+PO-2007,Nilgiri Office Supplies,Office chairs,60,2100,126000
+PO-2008,Nilgiri Office Supplies,Filing cabinets,12,6400,76800
+PO-2009,Deccan Print Works,Exam booklets,10000,3.25,32500.00
+PO-2010,Deccan Print Works,Answer sheets,20000,1.60,32000.00
+PO-2011,Kaveri Packaging,Courier bags,3000,6,18000
+PO-2012,Kaveri Packaging,Packing tape rolls,400,45,18000
+PO-2013,Nilgiri Office Supplies,Visitor chairs,40,2080,83200

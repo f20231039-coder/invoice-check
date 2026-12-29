@@ -1,0 +1,170 @@
+"""The web app: receive an invoice, read it with AI, then decide with fixed rules."""
+import threading
+from decimal import Decimal
+from pathlib import Path
+from typing import Literal
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from app import dashboard, emails, reader, rules, store
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+MAX_BYTES = 10 * 1024 * 1024
+SAMPLES = {
+    "case-0-INV-0012": {"case": "0", "title": "Clean bill, 20 chairs", "vendor": "Nilgiri Office Supplies"},
+    "case-1-scan-INV-12": {"case": "1", "title": "Same bill, scanned", "vendor": "Nilgiri Office Supplies"},
+    "case-2-INV-0019": {"case": "2", "title": "30 more chairs", "vendor": "Nilgiri Office Supplies"},
+    "case-3-no-PO-number": {"case": "3", "title": "No order number", "vendor": "Deccan Print Works"},
+    "case-4a-1-percent-over": {"case": "4a", "title": "Price 1% higher", "vendor": "Kaveri Packaging"},
+    "case-4b-10-percent-over": {"case": "4b", "title": "Price 10% higher", "vendor": "Kaveri Packaging"},
+}
+one_at_a_time = threading.Lock()  # two bills must not both use the same remaining balance
+app = FastAPI(title="Invoice check")
+app.mount("/static", StaticFiles(directory=ROOT / "app/static"))
+
+
+def find(invoice_id):
+    invoice = store.get(invoice_id)
+    if invoice is None:
+        raise HTTPException(404, "No such case.")
+    return invoice
+
+
+@app.get("/")
+def page():
+    return FileResponse(ROOT / "app/static/index.html")
+
+
+@app.get("/api/samples")
+def samples():
+    return SAMPLES
+
+
+@app.post("/api/samples/{name}")
+def receive_sample(name: str):
+    if name not in SAMPLES:
+        raise HTTPException(404, "No such sample.")
+    return store.receive(f"{name}.pdf", (ROOT / "samples" / f"{name}.pdf").read_bytes())
+
+
+@app.post("/api/invoices")
+async def receive_upload(request: Request, file_name: str = "invoice.pdf"):
+    pdf = b""
+    async for chunk in request.stream():
+        pdf += chunk
+        if len(pdf) > MAX_BYTES:
+            raise HTTPException(413, "That file is over 10 MB. Please upload a smaller PDF.")
+    if not pdf.startswith(b"%PDF"):
+        raise HTTPException(400, "That file is not a PDF. Please upload the invoice as a PDF.")
+    return store.receive(file_name[:200], pdf)
+
+
+@app.post("/api/invoices/{invoice_id}/read")
+def read(invoice_id: int):
+    if find(invoice_id)["reading"]:
+        return find(invoice_id)
+    try:
+        reading = reader.read_invoice(store.pdf_path(invoice_id).read_bytes())
+    except reader.ReadError as error:
+        raise HTTPException(502, str(error))
+    store.save_reading(invoice_id, reading)
+    return find(invoice_id)
+
+
+@app.post("/api/invoices/{invoice_id}/check")
+def check(invoice_id: int):
+    with one_at_a_time:
+        invoice = find(invoice_id)
+        if not invoice["reading"]:
+            raise HTTPException(409, "This invoice has not been read yet.")
+        if not invoice["result"]:
+            vendors = store.vendors()
+            result = rules.run(invoice["reading"], vendors, store.orders(), store.history(invoice_id), store.tolerance())
+            result["email"] = email = emails.draft(result, invoice["reading"], vendors)
+            result["steps"].append({"number": 8, "state": "ok", "text": "Email drafted"
+                                    + (f" to {email['to']}" if email["to"] else "") + ". A person checks and sends it."})
+            store.save_result(invoice_id, result)
+    return find(invoice_id)
+
+
+class Choice(BaseModel):
+    decision: Literal["Approved", "Rejected"]
+    po_number: str | None = None
+
+
+@app.post("/api/invoices/{invoice_id}/review")
+def review(invoice_id: int, choice: Choice):
+    """A person decides a bill the rules put on hold."""
+    with one_at_a_time:
+        invoice = find(invoice_id)
+        result = invoice["result"]
+        if not result or result["decision"] != rules.HOLD:
+            raise HTTPException(409, "Only a bill on hold can be reviewed.")
+        if invoice["review"]:
+            raise HTTPException(409, "This bill was already reviewed.")
+        order = result["record"]["po_number"]
+        if choice.decision == rules.APPROVED and not order and result["orders"]:
+            if choice.po_number not in result["orders"]:
+                raise HTTPException(400, "Pick which order this bill is for.")
+            order = choice.po_number
+        email = emails.after_review(choice.decision, result, invoice["reading"], store.vendors())
+        store.save_review(invoice_id, choice.decision, order, email)
+    return find(invoice_id)
+
+
+@app.post("/api/invoices/{invoice_id}/paid")
+def paid(invoice_id: int):
+    """A person marks an approved bill as paid."""
+    with one_at_a_time:
+        invoice = find(invoice_id)
+        if not dashboard.is_approved(invoice):
+            raise HTTPException(409, "Only an approved bill can be marked as paid.")
+        if invoice["paid_at"]:
+            raise HTTPException(409, "This bill is already marked as paid.")
+        store.save_paid(invoice_id)
+    return find(invoice_id)
+
+
+@app.get("/api/invoices/{invoice_id}")
+def show(invoice_id: int):
+    return find(invoice_id)
+
+
+@app.get("/api/dashboard")
+def show_dashboard():
+    return dashboard.summary(store.decided())
+
+
+class Setting(BaseModel):
+    percent: Decimal = Field(ge=0, le=50, decimal_places=2)
+
+
+@app.get("/api/tolerance")
+def get_tolerance():
+    return {"percent": float(store.tolerance())}
+
+
+@app.put("/api/tolerance")
+def set_tolerance(setting: Setting):
+    with one_at_a_time:
+        store.set_tolerance(setting.percent)
+    return get_tolerance()
+
+
+@app.post("/api/reset")
+def reset():
+    with one_at_a_time:
+        store.reset()
+    return {"ok": True}
+
+
+@app.get("/api/invoices/{invoice_id}/pdf")
+def pdf(invoice_id: int):
+    find(invoice_id)
+    return FileResponse(store.pdf_path(invoice_id), media_type="application/pdf",
+                        headers={"Cache-Control": "no-store"})
