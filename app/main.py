@@ -21,7 +21,7 @@ SAMPLES = {
     "case-3-no-PO-number": {"case": "3", "title": "No order number", "vendor": "Deccan Print Works"},
     "case-4a-1-percent-over": {"case": "4a", "title": "Price 1% higher", "vendor": "Kaveri Packaging"},
     "case-4b-10-percent-over": {"case": "4b", "title": "Price 10% higher", "vendor": "Kaveri Packaging"},
-    "case-5-payment-late": {"case": "5", "title": "Payment is late", "vendor": "Kaveri Packaging"},
+    "case-5-payment-late": {"case": "5", "title": "Unpaid bill, now late", "vendor": "Kaveri Packaging"},
     "case-6-no-invoice-number": {"case": "6", "title": "No invoice number", "vendor": "Nilgiri Office Supplies"},
 }
 app = FastAPI(title="Invoice check")
