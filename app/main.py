@@ -171,6 +171,11 @@ def show(invoice_id: int):
     return find(invoice_id)
 
 
+@app.get("/api/orders")
+def show_orders():
+    return dashboard.order_list(store.orders(), store.history(None), store.decided())
+
+
 @app.get("/api/dashboard")
 def show_dashboard():
     return dashboard.summary(store.decided())

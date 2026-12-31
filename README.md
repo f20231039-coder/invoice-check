@@ -30,7 +30,7 @@ The sign-in box has two demo accounts, one tap each.
 | `app/emails.py` | Step 8: the email drafts |
 | `app/people.py` | Signing in and out |
 | `app/store.py` | Saves the bills, results and settings |
-| `app/dashboard.py` | Counts the dashboard numbers |
+| `app/dashboard.py` | Works out the dashboard numbers and what is left on each order |
 | `app/static/` | The screens |
 | `data/` | The made-up vendors, orders and demo accounts |
 | `samples/` | The eight demo invoices, named by case |
@@ -61,6 +61,10 @@ Then open http://127.0.0.1:8000. To run the automatic tests: `pip install pytest
 ## Where it keeps things
 On a laptop, in one SQLite file. Online (Vercel), in a small Postgres database, because Vercel does not keep files.
 It needs two settings there: `GEMINI_API_KEY` and `DATABASE_URL`.
+
+## Where the orders come from
+A company makes an order before the bill arrives, so only the bill is uploaded. The six made-up orders are in
+`data/purchase_orders.csv`. The Orders page lists them, with how much is billed and how much is left.
 
 ## What the dashboard shows
 - Where every bill is now: paid, to be paid, on hold, sent back or rejected

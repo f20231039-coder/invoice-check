@@ -289,3 +289,16 @@ def test_a_database_from_before_sign_in_still_works(web, run_bill):
         run("ALTER TABLE invoices DROP COLUMN paid_by")
     store.ready.clear()
     assert web.post(f"/api/invoices/{case['id']}/paid").json()["paid_by"] == "Meera Nair"
+
+
+def test_the_orders_page_shows_what_is_billed_and_left(web, run_bill):
+    def order(number):
+        return next(o for o in web.get("/api/orders").json() if o["po_number"] == number)
+    assert (order("PO-1042")["billed"], order("PO-1042")["left"], order("PO-1042")["bills"]) == (0, 80000, [])
+    good, held = run_bill(NILGIRI), run_bill({**NILGIRI, "invoice_number": "INV-0030", "invoice_date": "2026-12-22"})
+    assert held["result"]["decision"] == "On hold"                                       # a held bill uses up nothing
+    assert (order("PO-1042")["billed"], order("PO-1042")["left"]) == (60000, 20000)
+    assert order("PO-1042")["bills"] == [{"id": good["id"], "case_number": "CASE-0001"}]
+    flyers = run_bill(ANSWER)
+    web.post(f"/api/invoices/{flyers['id']}/review", json={"decision": "Approved", "po_number": "PO-1051"})
+    assert order("PO-1051")["bills"][0]["id"] == flyers["id"] and order("PO-1050")["billed"] == 0

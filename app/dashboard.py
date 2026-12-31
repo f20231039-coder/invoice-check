@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.rules import due_date
+from app.rules import due_date, remaining
 
 INDIA = timezone(timedelta(hours=5, minutes=30))     # the host's clock may be set to another country
 
@@ -30,6 +30,21 @@ def unpaid(cases, today):
                 "days_left": (due - today).days if due else None,
             })
     return sorted(bills, key=lambda bill: (bill["due"] is None, bill["due"] or ""))
+
+
+def order_list(orders, history, cases):
+    """Every saved order, how much of it is billed and what is left. Uses the same sums as the decision."""
+    ids = {case["case_number"]: case["id"] for case in cases}
+    lines = []
+    for order in orders:
+        billed, left, _ = remaining(order, history)
+        used_by = [bill["case_number"] for bill in history
+                   if bill["po_number"] == order["po_number"] and bill["decision"].startswith("Approved")]
+        lines.append({"po_number": order["po_number"], "vendor_name": order["vendor_name"], "order_date": order["order_date"],
+                      "item": order["item"], "quantity": order["quantity"], "unit_price": float(order["unit_price"]),
+                      "amount": float(order["amount"]), "billed": float(billed), "left": float(left),
+                      "bills": [{"id": ids[number], "case_number": number} for number in used_by]})
+    return lines
 
 
 def status(case):

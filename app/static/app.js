@@ -267,6 +267,23 @@ $("copy").onclick = async () => {
   await pause(1800); label.textContent = "Copy email";
 };
 
+// ---------- the orders the bills are compared with ----------
+async function showOrders() {
+  let orders;
+  try { orders = await call("/api/orders"); }
+  catch (error) { $("orders-note").textContent = error.message; return; }
+  $("order-list").replaceChildren(...orders.map(order => {
+    const line = make("tr"), bills = make("td");
+    bills.append(...order.bills.map(bill => {
+      const open = make("button", bill.case_number); open.onclick = () => openPast(bill.id); return open;
+    }));
+    if (!order.bills.length) bills.textContent = "None yet";
+    line.append(make("td", order.po_number), make("td", order.vendor_name), make("td", order.item),
+      ...[order.quantity.toLocaleString("en-IN"), money(order.unit_price), money(order.amount), money(order.billed), money(order.left)].map(text => make("td", text, "num")), bills);
+    return line;
+  }));
+}
+
 // ---------- the dashboard ----------
 function dueWords({ due, days_left: left }) {
   if (!due) return "No due date on the bill";
@@ -351,13 +368,15 @@ async function openPast(id) {
   showResult(invoice);
   location.hash = "check"; scrollTo(0, 0);
 }
+const TABS = ["check", "orders", "dashboard"];
 function showTab() {
-  const tab = location.hash === "#dashboard" ? "dashboard" : "check";
-  for (const name of ["check", "dashboard"]) {
+  const tab = TABS.find(name => location.hash === "#" + name) ?? "check";
+  for (const name of TABS) {
     $(name).hidden = name !== tab;
     if (name === tab) $("tab-" + name).setAttribute("aria-current", "page"); else $("tab-" + name).removeAttribute("aria-current");
   }
   if (tab === "dashboard") refresh();
+  if (tab === "orders") showOrders();
 }
 addEventListener("hashchange", () => { showTab(); scrollTo(0, 0); });
 
@@ -384,7 +403,7 @@ $("reset").onclick = async () => {
   try {
     await call("/api/reset", { method: "POST" });
     goHome(); $("limit-note").textContent = "Above this, a person decides.";
-    await Promise.all([showLimit(), refresh()]);
+    await Promise.all([showLimit(), refresh(), showOrders()]);
     label.textContent = "Demo is reset"; await pause(900); $("settings").open = false;
   } catch { label.textContent = "Reset failed"; await pause(2500); }
   label.textContent = "Reset demo"; busy(false);

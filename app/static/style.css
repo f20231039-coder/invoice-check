@@ -120,6 +120,7 @@ textarea { display:block; width:100%; font:inherit; color:inherit; background:va
 .rows li { display:grid; grid-template-columns:110px minmax(0,1fr) auto; gap:6px 24px; align-items:center; padding:14px 20px; } .rows li + li { border-top:1px solid var(--line); }
 .rows strong { font-weight:600; } .rows b { font-weight:500; } .rows p { color:var(--soft); font-size:15px; }
 .scroll { overflow-x:auto; } .runs { min-width:960px; font-size:15px; } .runs :is(th,td):first-child { padding-left:20px; } .runs thead th { padding-top:12px; } .runs tbody tr:last-child td { border:0; } .runs :is(th,td):is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(6)) { white-space:nowrap; } .runs td, .runs th { padding-right:22px; } .runs td:nth-child(2) { min-width:140px; } .runs td:last-child { color:var(--soft); }
+.orders td:first-child, .orders td:nth-child(8) { font-weight:600; } .orders :is(th,td) { white-space:nowrap; } .orders td:last-child button + button { margin-left:12px; }
 .track { min-width:680px; } .track td { white-space:nowrap; } .track td:last-child { white-space:normal; }
 .runs button { padding:0; border:0; border-radius:3px; background:none; color:var(--clay-ink); } .runs button:hover:enabled { background:none; text-decoration:underline; text-underline-offset:4px; }
 .chip { font-weight:500; } .chip::before { content:""; display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:currentColor; }
