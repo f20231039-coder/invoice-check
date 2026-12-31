@@ -33,6 +33,17 @@ nav a[aria-current] { color:var(--ink); border-bottom-color:#c98a5e; }
 #limit { width:72px; font:inherit; color:var(--ink); padding:8px 4px 8px 16px; border:0; border-radius:99px; background:none; }
 #reset { justify-content:center; }
 
+#account { display:flex; align-items:center; gap:12px; white-space:nowrap; } #me { font-weight:500; } #sign { padding:7px 16px; }
+
+/* ---------- the sign-in box ---------- */
+dialog { width:min(400px, calc(100vw - 32px)); padding:26px 28px 28px; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:0 24px 60px -20px rgb(70 45 25 / .45); }
+dialog::backdrop { background:rgb(51 38 29 / .38); }
+dialog h2 { font-size:20px; } dialog form { display:grid; gap:16px; } dialog form > p { color:var(--soft); font-size:15px; } dialog form > h2 + p { margin-top:-10px; }
+dialog label { display:grid; gap:6px; font-weight:500; } dialog input { width:100%; font:inherit; color:var(--ink); padding:10px 16px; border:1px solid #dccdbe; border-radius:10px; background:var(--card); }
+dialog form > #sign-in-problem { color:var(--stop); } .buttons { display:flex; gap:8px; } .buttons .yes { background:var(--ink); border-color:var(--ink); color:#fffaf4; } .buttons .yes:hover:enabled { background:#553f31; }
+#demo-people { display:grid; gap:8px; padding-top:18px; border-top:1px solid var(--line); } #demo-people p { color:var(--soft); font-size:14.5px; }
+#demo-people button { justify-content:space-between; border-radius:10px; padding:11px 16px; } #demo-people b { font-weight:500; } #demo-people small { font-size:14.5px; font-weight:400; color:var(--soft); }
+
 /* ---------- the grid: every page is a title, then panels 20px apart ---------- */
 main { max-width:1240px; margin:0 auto; padding:32px 28px 64px; scroll-margin-top:200px; }
 .title { margin-bottom:24px; } .title p { color:var(--soft); margin-top:6px; } #case .title { display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:18px; } .title a { font-size:15px; }
@@ -116,7 +127,7 @@ textarea { display:block; width:100%; font:inherit; color:inherit; background:va
 
 @media (max-width:860px) { .halves { grid-template-columns:minmax(0,1fr); } .work { order:-1; } .paper { position:static; } #sheet { max-height:none; } }
 @media (max-width:600px) {
-  .bar { height:auto; padding:12px 18px 0; flex-wrap:wrap; gap:0 16px; } .brand { width:100%; } nav { gap:20px; } nav a { height:44px; }
+  .bar { height:auto; padding:12px 18px 0; flex-wrap:wrap; gap:0 16px; } .brand { flex:1 1 34%; } #account { order:1; } nav { order:2; flex:1 1 60%; gap:20px; } #settings { order:3; } nav a { height:44px; }
   .head:not(#tabs) { padding-block:10px; }
   main { padding:22px 18px 44px; } h1 { font-size:24px; } #drop { min-height:180px; }
   #facts { grid-auto-flow:row; grid-template-columns:1fr 1fr; } #facts > div { border:0; padding:12px 20px; } #facts > div:nth-child(n+3) { border-top:1px solid var(--line); }

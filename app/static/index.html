@@ -35,7 +35,23 @@
       <button id="reset"><svg><use href="#i-reset"/></svg><span>Reset demo</span></button>
     </div>
   </details>
+  <div id="account"><span id="me" hidden></span><button id="sign">Sign in</button></div>
 </header>
+
+<dialog id="sign-in" aria-labelledby="sign-in-title">
+  <form id="sign-in-form">
+    <h2 id="sign-in-title">Sign in</h2>
+    <p>Anyone can look around and run bills. Sign in to approve, reject, mark as paid or change the limit.</p>
+    <label>Username<input id="username" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <p id="sign-in-problem" role="alert" hidden></p>
+    <div class="buttons"><button class="yes">Sign in</button><button type="button" id="sign-in-close">Cancel</button></div>
+    <div id="demo-people"><p>Demo accounts, one tap to sign in</p>
+      <button type="button" data-username="meera"><b>Meera Nair</b><small>Accounts payable</small></button>
+      <button type="button" data-username="ravi"><b>Ravi Kumar</b><small>Finance manager</small></button>
+    </div>
+  </form>
+</dialog>
 
 <main id="check">
   <section id="home">

@@ -9,7 +9,7 @@ import os
 import sqlite3
 import threading
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -22,9 +22,10 @@ ROOT = Path(__file__).resolve().parent.parent
 STORAGE = ROOT / "storage"
 TABLES = [
     """CREATE TABLE IF NOT EXISTS invoices (id {number}, file_name TEXT, received_at TEXT,
-       reading TEXT, result TEXT, review TEXT, paid_at TEXT)""",
+       reading TEXT, result TEXT, review TEXT, paid_at TEXT, paid_by TEXT)""",
     "CREATE TABLE IF NOT EXISTS pdfs (invoice_id INTEGER PRIMARY KEY, pdf {file})",
     "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT)",
+    "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name TEXT, ends_at TEXT)",
 ]
 this_computer = threading.Lock()
 ready = set()           # the online databases whose tables were already made
@@ -32,6 +33,14 @@ ready = set()           # the online databases whose tables were already made
 
 class NoDatabase(Exception):
     """The message is shown to the user."""
+
+
+def make_tables(run, **words):
+    for table in TABLES:
+        run(table.format(**words))
+    # A database made before sign-in was added has no place for who paid.
+    if "paid_by" not in [column[0] for column in run("SELECT * FROM invoices LIMIT 0").description]:
+        run("ALTER TABLE invoices ADD COLUMN paid_by TEXT")
 
 
 @contextmanager
@@ -44,8 +53,7 @@ def connect():
                 return db.execute(command.replace("?", "%s"), values)
             if url not in ready:
                 run("SELECT pg_advisory_xact_lock(1)")          # two copies of the app must not make the tables at once
-                for table in TABLES:
-                    run(table.format(number="SERIAL PRIMARY KEY", file="BYTEA"))
+                make_tables(run, number="SERIAL PRIMARY KEY", file="BYTEA")
                 db.commit()
                 ready.add(url)
             yield run
@@ -56,8 +64,7 @@ def connect():
     db = sqlite3.connect(STORAGE / "app.db")
     try:
         db.row_factory = sqlite3.Row
-        for table in TABLES:
-            db.execute(table.format(number="INTEGER PRIMARY KEY AUTOINCREMENT", file="BLOB"))
+        make_tables(db.execute, number="INTEGER PRIMARY KEY AUTOINCREMENT", file="BLOB")
         yield lambda command, *values: db.execute(command, values)
         db.commit()
     finally:
@@ -120,17 +127,35 @@ def save_result(invoice_id, result):
         run("UPDATE invoices SET result = ? WHERE id = ?", json.dumps({**result, "at": now()}), invoice_id)
 
 
-def save_review(invoice_id, choice, po_number, email):
-    """Keeps what the person chose and when. The rules' own result stays as it was."""
-    review = {"decision": choice, "po_number": po_number, "email": email, "at": now()}
+def save_review(invoice_id, choice, po_number, email, name):
+    """Keeps what the person chose, who they are and when. The rules' own result stays as it was."""
+    review = {"decision": choice, "po_number": po_number, "email": email, "by": name, "at": now()}
     with connect() as run:
         run("UPDATE invoices SET review = ? WHERE id = ?", json.dumps(review), invoice_id)
 
 
-def save_paid(invoice_id):
+def save_paid(invoice_id, name):
     """A person says the bill was paid. The app itself never pays anything."""
     with connect() as run:
-        run("UPDATE invoices SET paid_at = ? WHERE id = ?", now(), invoice_id)
+        run("UPDATE invoices SET paid_at = ?, paid_by = ? WHERE id = ?", now(), name, invoice_id)
+
+
+def save_session(token, name, hours):
+    ends = (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat(timespec="seconds")
+    with connect() as run:
+        run("DELETE FROM sessions WHERE ends_at < ?", now())
+        run("INSERT INTO sessions VALUES (?, ?, ?)", token, name, ends)
+
+
+def session_name(token):
+    with connect() as run:
+        row = run("SELECT name FROM sessions WHERE token = ? AND ends_at >= ?", token, now()).fetchone()
+    return row["name"] if row else None
+
+
+def end_session(token):
+    with connect() as run:
+        run("DELETE FROM sessions WHERE token = ?", token)
 
 
 def decided():
@@ -186,7 +211,10 @@ def read_csv(name):
 
 
 def reset():
-    """Forget every bill and put the allowance back, so the demo starts fresh at CASE-0001."""
+    """Forget every bill and put the allowance back, so the demo starts fresh at CASE-0001.
+
+    Signed-in people stay signed in.
+    """
     with connect() as run:
         if os.getenv("DATABASE_URL"):
             run("TRUNCATE invoices, pdfs, settings RESTART IDENTITY")

@@ -53,6 +53,7 @@ def one_run(case):
         "amount": float(net) if net else None,
         "decision": result["decision"],
         "review": case["review"]["decision"] if case["review"] else None,
+        "review_by": case["review"].get("by") if case["review"] else None,
         "reason": result["reason"],
         "status": status(case),
         "paid_at": case["paid_at"],
@@ -60,16 +61,16 @@ def one_run(case):
 
 
 def track_record(cases):
-    """Everything that happened to every bill, newest first: what, when, and whether the rules or a person did it."""
+    """Everything that happened to every bill, newest first: what, when, and whether the rules or which person did it."""
     events = []
     for case in cases:
         result, review = case["result"], case["review"]
         events.append((result.get("at") or case["received_at"], "Rules", result["decision"], case))
         if review:
             order = f" for {review['po_number']}" if review["po_number"] and review["decision"] == "Approved" else ""
-            events.append((review["at"], "A person", review["decision"] + order, case))
+            events.append((review["at"], review.get("by") or "A person", review["decision"] + order, case))
         if case["paid_at"]:
-            events.append((case["paid_at"], "A person", "Marked as paid", case))
+            events.append((case["paid_at"], case["paid_by"] or "A person", "Marked as paid", case))
     events.sort(key=lambda event: event[0])         # events in the same second keep their order
     return [{"at": at, "by": by, "what": what, "id": case["id"], "case_number": case["case_number"],
              "vendor_name": case["reading"]["vendor_name"], "invoice_number": case["reading"]["invoice_number"]}

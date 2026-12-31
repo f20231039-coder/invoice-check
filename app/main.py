@@ -1,15 +1,16 @@
 """The web app: receive an invoice, read it with AI, then decide with fixed rules."""
+import os
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import dashboard, emails, reader, rules, store
+from app import dashboard, emails, people, reader, rules, store
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
@@ -43,6 +44,34 @@ def find(invoice_id):
 @app.get("/")
 def page():
     return FileResponse(ROOT / "app/static/index.html")
+
+
+class SignIn(BaseModel):
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=100)
+
+
+@app.post("/api/sign-in")
+def sign_in(form: SignIn, response: Response):
+    person = people.sign_in(form.username, form.password)
+    if not person:
+        raise HTTPException(401, "Wrong username or password.")
+    name, token = person
+    response.set_cookie(people.COOKIE, token, max_age=people.HOURS * 3600, httponly=True, samesite="strict",
+                        secure=bool(os.getenv("VERCEL")))       # pages cannot read it, and other sites cannot use it
+    return {"name": name}
+
+
+@app.post("/api/sign-out")
+def sign_out(request: Request, response: Response):
+    people.sign_out(request)
+    response.delete_cookie(people.COOKIE)
+    return {"name": None}
+
+
+@app.get("/api/me")
+def me(request: Request):
+    return {"name": people.who(request)}
 
 
 @app.get("/api/samples")
@@ -105,8 +134,8 @@ class Choice(BaseModel):
 
 
 @app.post("/api/invoices/{invoice_id}/review")
-def review(invoice_id: int, choice: Choice):
-    """A person decides a bill the rules put on hold."""
+def review(invoice_id: int, choice: Choice, name: str = Depends(people.signed_in)):
+    """A signed-in person decides a bill the rules put on hold."""
     with store.one_at_a_time():
         invoice = find(invoice_id)
         result = invoice["result"]
@@ -120,20 +149,20 @@ def review(invoice_id: int, choice: Choice):
                 raise HTTPException(400, "Pick which order this bill is for.")
             order = choice.po_number
         email = emails.after_review(choice.decision, result, invoice["reading"], store.vendors())
-        store.save_review(invoice_id, choice.decision, order, email)
+        store.save_review(invoice_id, choice.decision, order, email, name)
     return find(invoice_id)
 
 
 @app.post("/api/invoices/{invoice_id}/paid")
-def paid(invoice_id: int):
-    """A person marks an approved bill as paid."""
+def paid(invoice_id: int, name: str = Depends(people.signed_in)):
+    """A signed-in person marks an approved bill as paid."""
     with store.one_at_a_time():
         invoice = find(invoice_id)
         if not dashboard.is_approved(invoice):
             raise HTTPException(409, "Only an approved bill can be marked as paid.")
         if invoice["paid_at"]:
             raise HTTPException(409, "This bill is already marked as paid.")
-        store.save_paid(invoice_id)
+        store.save_paid(invoice_id, name)
     return find(invoice_id)
 
 
@@ -156,7 +185,7 @@ def get_tolerance():
     return {"percent": float(store.tolerance())}
 
 
-@app.put("/api/tolerance")
+@app.put("/api/tolerance", dependencies=[Depends(people.signed_in)])
 def set_tolerance(setting: Setting):
     with store.one_at_a_time():
         store.set_tolerance(setting.percent)

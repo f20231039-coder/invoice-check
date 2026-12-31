@@ -9,12 +9,14 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from app import dashboard, main, reader, store
+from app import dashboard, main, people, reader, store
 
 ANSWER = {"is_invoice": True, "vendor_name": "Deccan Print Works", "invoice_number": "DPW/118",
           "invoice_date": "2026-12-17", "po_number": None, "due_date": None, "payment_days": None,
           "items": [{"description": "printed leaflets", "quantity": 5000, "unit_price": 4.96, "amount": 24800}],
           "amount_before_tax": 24800, "tax": 4464, "total": 29264}
+
+MEERA = {"username": "meera", "password": "demo-bills"}         # the demo account shown on the sign-in box
 
 
 @pytest.fixture
@@ -26,7 +28,9 @@ def web(tmp_path, monkeypatch):
         monkeypatch.setenv("DATABASE_URL", url)
         store.reset()
     monkeypatch.setattr(reader, "WAIT_SECONDS", 0)
-    return TestClient(main.app)
+    browser = TestClient(main.app)
+    assert browser.post("/api/sign-in", json=MEERA).json() == {"name": "Meera Nair"}
+    return browser
 
 
 def fake_ai(monkeypatch, text):
@@ -217,9 +221,9 @@ def test_the_dashboard_says_where_every_bill_is_now(web, run_bill):
     assert [run["paid_at"] is not None for run in web.get("/api/dashboard").json()["runs"]].count(True) == 1
     track = [(event["case_number"], event["by"], event["what"]) for event in web.get("/api/dashboard").json()["track"]]
     assert sorted(track) == sorted([
-        ("CASE-0001", "Rules", "Approved"), ("CASE-0001", "A person", "Marked as paid"), ("CASE-0002", "Rules", "Rejected"),
-        ("CASE-0003", "Rules", "On hold"), ("CASE-0003", "A person", "Rejected"), ("CASE-0004", "Rules", "Sent back")])
-    assert track.index(("CASE-0001", "A person", "Marked as paid")) < track.index(("CASE-0001", "Rules", "Approved"))
+        ("CASE-0001", "Rules", "Approved"), ("CASE-0001", "Meera Nair", "Marked as paid"), ("CASE-0002", "Rules", "Rejected"),
+        ("CASE-0003", "Rules", "On hold"), ("CASE-0003", "Meera Nair", "Rejected"), ("CASE-0004", "Rules", "Sent back")])
+    assert track.index(("CASE-0001", "Meera Nair", "Marked as paid")) < track.index(("CASE-0001", "Rules", "Approved"))
 
 
 def test_a_rejected_bill_is_never_listed_as_unpaid(web, run_bill):
@@ -243,3 +247,45 @@ def test_two_bills_at_once_cannot_both_use_the_same_balance(web, monkeypatch):
     with ThreadPoolExecutor(2) as pool:
         decisions = list(pool.map(lambda i: web.post(f"/api/invoices/{i}/check").json()["result"]["decision"], ids))
     assert decisions.count("Approved") == 1
+
+
+def test_without_signing_in_a_visitor_can_look_but_not_decide(web, run_bill):
+    held, good = run_bill(ANSWER), run_bill(NILGIRI)
+    visitor = TestClient(main.app)
+    assert visitor.get("/api/me").json() == {"name": None}
+    assert visitor.post("/api/samples/case-0-INV-0012").status_code == 200
+    assert visitor.get("/api/dashboard").json()["held"] == 1
+    choice = {"decision": "Approved", "po_number": "PO-1051", "by": "Somebody else"}
+    assert visitor.post(f"/api/invoices/{held['id']}/review", json=choice).status_code == 401
+    assert visitor.post(f"/api/invoices/{good['id']}/paid").status_code == 401
+    assert visitor.put("/api/tolerance", json={"percent": 50}).status_code == 401
+    visitor.cookies.set(people.COOKIE, "made-up")
+    assert visitor.post(f"/api/invoices/{good['id']}/paid").status_code == 401
+    assert store.get(held["id"])["review"] is None and store.get(good["id"])["paid_at"] is None
+    done = web.post(f"/api/invoices/{held['id']}/review", json=choice).json()
+    assert done["review"]["by"] == "Meera Nair"                                          # never the name the browser sends
+
+
+def test_wrong_passwords_sign_out_and_old_sessions(web, monkeypatch):
+    for wrong in ({**MEERA, "password": "guess"}, {**MEERA, "username": "nobody"}):
+        assert web.post("/api/sign-in", json=wrong).status_code == 401
+    secret = web.cookies[people.COOKIE]
+    web.post("/api/reset")
+    assert web.get("/api/me").json() == {"name": "Meera Nair"}                           # a reset does not sign you out
+    web.post("/api/sign-out")
+    web.cookies.set(people.COOKIE, secret)
+    assert web.get("/api/me").json() == {"name": None}                                   # the old cookie is dead
+    monkeypatch.setattr(people, "HOURS", -1)
+    web.cookies.clear()
+    web.post("/api/sign-in", json=MEERA)
+    assert web.get("/api/me").json() == {"name": None}                                   # it ran out
+
+
+def test_a_database_from_before_sign_in_still_works(web, run_bill):
+    if os.getenv("DATABASE_URL"):
+        store.ready.clear()
+    case = run_bill(NILGIRI)
+    with store.connect() as run:
+        run("ALTER TABLE invoices DROP COLUMN paid_by")
+    store.ready.clear()
+    assert web.post(f"/api/invoices/{case['id']}/paid").json()["paid_by"] == "Meera Nair"

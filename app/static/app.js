@@ -11,7 +11,7 @@ async function call(url, options) {
   try { reply = await fetch(url, options); }
   catch { throw new Error("The app is not responding. Is it still running?"); }
   const body = await reply.json().catch(() => ({}));
-  if (!reply.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Something went wrong.");
+  if (!reply.ok) throw Object.assign(new Error(typeof body.detail === "string" ? body.detail : "Something went wrong."), { status: reply.status });
   return body;
 }
 const send = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
@@ -33,6 +33,45 @@ function money(n) {
 const day = words => /^\d{4}-\d\d-\d\d$/.test(words ?? "")
   ? new Date(words + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : words;
 function busy(on) { running = on; document.querySelectorAll("button, input").forEach(el => el.disabled = on); }
+
+// ---------- signing in. The server checks it too, so hiding a button is never what protects an action ----------
+const DEMO_PASSWORD = "demo-bills";          // public on purpose: these accounts only exist for the demo
+let signedIn;
+function showPerson(name) {
+  $("me").textContent = name ?? ""; $("me").hidden = !name; $("sign").textContent = name ? "Sign out" : "Sign in";
+}
+function askToSignIn() {
+  $("sign-in-form").reset(); $("sign-in-problem").hidden = true; $("sign-in").showModal();
+  return new Promise(done => { signedIn = false; $("sign-in").onclose = () => done(signedIn); });
+}
+$("sign-in-form").onsubmit = async event => {
+  event.preventDefault();
+  const buttons = $("sign-in").querySelectorAll("button"); buttons.forEach(button => button.disabled = true);
+  try {
+    showPerson((await call("/api/sign-in", send("POST", { username: $("username").value, password: $("password").value }))).name);
+    signedIn = true; $("sign-in").close();
+  } catch (error) { $("sign-in-problem").textContent = error.message; $("sign-in-problem").hidden = false; }
+  buttons.forEach(button => button.disabled = false);
+};
+for (const button of $("demo-people").querySelectorAll("button")) button.onclick = () => {
+  $("username").value = button.dataset.username; $("password").value = DEMO_PASSWORD; $("sign-in-form").requestSubmit();
+};
+$("sign-in-close").onclick = () => $("sign-in").close();
+$("sign").onclick = async () => {
+  if ($("me").hidden) return askToSignIn();
+  try { showPerson((await call("/api/sign-out", { method: "POST" })).name); } catch { /* still signed in, and the name still shows */ }
+};
+async function callAsPerson(url, options) {
+  try { return await call(url, options); }
+  catch (error) {
+    if (error.status !== 401) throw error;
+    const was = running;
+    showPerson(null); busy(false);
+    if (!await askToSignIn()) throw error;
+    busy(was);
+    return call(url, options);
+  }
+}
 
 // ---------- the 8 steps ----------
 STEPS.forEach(([name, who], i) => {
@@ -150,7 +189,7 @@ function showResult(invoice) {
   if (review) {
     const when = new Date(review.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
     const order = review.decision === "Approved" && review.po_number ? ` for ${review.po_number}` : "";
-    decision(`${review.decision} by a person`, `Decided${order} on ${when}.`, LOOK[review.decision],
+    decision(`${review.decision} by ${review.by ?? "a person"}`, `Decided${order} on ${when}.`, LOOK[review.decision],
       ["The rules had put it on hold: " + result.reason, ...result.others]);
   } else decision(result.decision, result.reason, LOOK[result.decision], result.others.map(words => "Also: " + words), result.to_pass);
   showReview(invoice); showEvidence(invoice);
@@ -158,7 +197,7 @@ function showResult(invoice) {
 function showReview({ id, result, review }) {
   $("review").hidden = result.decision !== "On hold" || Boolean(review);
   const known = result.record?.po_number;
-  $("review-note").textContent = "Final, and saved with the time.";
+  $("review-note").textContent = "Final, and saved with your name and the time.";
   const approvals = known ? [["Approve", known]]
     : result.orders.length ? result.orders.map(po => [`Approve for ${po}`, po]) : [["Approve without an order", null]];
   $("choices").replaceChildren(...[...approvals.map(([label, po]) => [label, "Approved", po]), ["Reject", "Rejected", null]]
@@ -166,7 +205,7 @@ function showReview({ id, result, review }) {
       const button = make("button", label, decision === "Approved" ? "yes" : "no");
       button.onclick = async () => {
         busy(true);
-        try { showResult(await call(`/api/invoices/${id}/review`, send("POST", { decision, po_number }))); refresh(); }
+        try { showResult(await callAsPerson(`/api/invoices/${id}/review`, send("POST", { decision, po_number }))); refresh(); }
         catch (error) { $("review-note").textContent = "Not saved. " + error.message; }
         busy(false);
       };
@@ -272,7 +311,7 @@ async function refresh() {
     paid.setAttribute("aria-label", `Mark ${bill.case_number} as paid`);
     paid.onclick = async () => {
       paid.disabled = true;
-      try { await call(`/api/invoices/${bill.id}/paid`, { method: "POST" }); await refresh(); }
+      try { await callAsPerson(`/api/invoices/${bill.id}/paid`, { method: "POST" }); await refresh(); }
       catch (error) { words.querySelector("p").textContent = "Not saved. " + error.message; paid.disabled = false; }
     };
     words.append(make("b", [bill.vendor_name, bill.invoice_number].filter(Boolean).join(", ")), make("p", dueWords(bill), late ? "late" : ""));
@@ -286,7 +325,7 @@ async function refresh() {
   $("runs").replaceChildren(...d.runs.map(run => {
     const line = make("tr"), first = make("td"), decision = make("td"), pay = make("td"), open = make("button", run.case_number);
     open.onclick = () => openPast(run.id); first.append(open);
-    decision.append(make("span", run.review ? `${run.review} by a person` : run.decision, "chip " + LOOK[run.review ?? run.decision]));
+    decision.append(make("span", run.review ? `${run.review} by ${run.review_by ?? "a person"}` : run.decision, "chip " + LOOK[run.review ?? run.decision]));
     pay.append(make("span", ...payment(run)));
     line.append(first, make("td", run.vendor_name ?? "Unknown"), make("td", run.invoice_number ?? "None"),
       make("td", money(run.amount) ?? "None", "num"), decision, pay, make("td", run.reason));
@@ -335,7 +374,7 @@ async function showLimit() { $("limit").value = (await call("/api/tolerance")).p
 $("limit-form").onsubmit = async event => {
   event.preventDefault();
   try {
-    await call("/api/tolerance", send("PUT", { percent: $("limit").value }));
+    await callAsPerson("/api/tolerance", send("PUT", { percent: $("limit").value }));
     $("limit-note").textContent = `Saved. The next bill uses ${$("limit").value}%.`;
   } catch (error) { $("limit-note").textContent = "Not saved. " + error.message; }
 };
@@ -350,5 +389,6 @@ $("reset").onclick = async () => {
   } catch { label.textContent = "Reset failed"; await pause(2500); }
   label.textContent = "Reset demo"; busy(false);
 };
-addEventListener("click", event => { if (!$("settings").contains(event.target)) $("settings").open = false; });
+addEventListener("click", event => { if (!$("settings").contains(event.target) && !$("sign-in").contains(event.target)) $("settings").open = false; });
 clearFrom(1); showTab(); showSamples(); showLimit(); refresh();
+call("/api/me").then(({ name }) => showPerson(name)).catch(() => {});

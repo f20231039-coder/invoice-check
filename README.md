@@ -8,6 +8,9 @@ Live demo: https://invoice-check-beta.vercel.app
 
 Every vendor, order and bill here is made up. Please upload made-up bills only: everyone with the link shares the same demo.
 
+Anyone can look around and run bills. To approve, reject, mark as paid or change the limit, sign in.
+The sign-in box has two demo accounts, one tap each.
+
 ## How it works
 1. **Receive** the PDF and give it a case number
 2. **Read** it with AI (Gemini). This is the only step that uses AI
@@ -25,10 +28,11 @@ Every vendor, order and bill here is made up. Please upload made-up bills only: 
 | `app/reader.py` | Step 2: the AI reads the invoice |
 | `app/rules.py` | Steps 3 to 7: the decision table and every check |
 | `app/emails.py` | Step 8: the email drafts |
+| `app/people.py` | Signing in and out |
 | `app/store.py` | Saves the bills, results and settings |
 | `app/dashboard.py` | Counts the dashboard numbers |
 | `app/static/` | The screens |
-| `data/` | The made-up vendors and orders |
+| `data/` | The made-up vendors, orders and demo accounts |
 | `samples/` | The eight demo invoices, named by case |
 | `test-invoices/` | The 30 test bills, the right answers and the results |
 | `tests/` | Automatic tests |
@@ -61,10 +65,10 @@ It needs two settings there: `GEMINI_API_KEY` and `DATABASE_URL`.
 ## What the dashboard shows
 - Where every bill is now: paid, to be paid, on hold, sent back or rejected
 - What is waiting for a person, and what is approved but not paid yet (late ones in red)
-- A track record of every action: what, when, and whether the rules or a person did it
+- A track record of every action: what, when, and whether the rules or which person did it
 
 ## What it can't do
 - It doesn't know whether the goods arrived
 - It isn't connected to a bank, so a person marks bills as paid
-- It has no logins, so the track record says "A person", not who
+- Its two accounts are shared demo accounts, and both can do the same things. Real use needs private accounts
 - It doesn't check for changed bank details
