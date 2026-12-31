@@ -278,11 +278,37 @@ async function showOrders() {
       const open = make("button", bill.case_number); open.onclick = () => openPast(bill.id); return open;
     }));
     if (!order.bills.length) bills.textContent = "None yet";
-    line.append(make("td", order.po_number), make("td", order.vendor_name), make("td", order.item),
+    const number = make("td", order.po_number);
+    if (order.added_by) number.append(make("small", `Added by ${order.added_by}`));
+    line.append(number, make("td", order.vendor_name), make("td", order.item),
       ...[order.quantity.toLocaleString("en-IN"), money(order.unit_price), money(order.amount), money(order.billed), money(order.left)].map(text => make("td", text, "num")), bills);
     return line;
   }));
 }
+
+$("new-order").onclick = async () => {
+  if ($("me").hidden && !await askToSignIn()) return;
+  $("order-form").reset(); $("order-problem").hidden = true; showOrderTotal(); $("order-box").showModal();
+  try { $("order-vendor").replaceChildren(...(await call("/api/vendors")).map(name => make("option", name))); }
+  catch (error) { showOrderProblem(error.message); }
+};
+function showOrderProblem(words) { $("order-problem").textContent = words; $("order-problem").hidden = false; }
+function showOrderTotal() {
+  const total = $("order-quantity").value * $("order-price").value;
+  $("order-total").textContent = "Order value: " + (total ? money(Math.round(total * 100) / 100) : "fill in quantity and price");
+}
+$("order-form").oninput = showOrderTotal;
+$("order-close").onclick = () => $("order-box").close();
+$("order-form").onsubmit = async event => {
+  event.preventDefault();
+  const save = $("order-form").querySelector(".yes"); save.disabled = true;
+  try {
+    await callAsPerson("/api/orders", send("POST", { po_number: $("order-number").value, vendor_name: $("order-vendor").value,
+      item: $("order-item").value, quantity: $("order-quantity").value, unit_price: $("order-price").value }));
+    $("order-box").close(); await showOrders();
+  } catch (error) { showOrderProblem(error.message); }
+  save.disabled = false;
+};
 
 // ---------- the dashboard ----------
 function dueWords({ due, days_left: left }) {

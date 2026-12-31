@@ -302,3 +302,31 @@ def test_the_orders_page_shows_what_is_billed_and_left(web, run_bill):
     flyers = run_bill(ANSWER)
     web.post(f"/api/invoices/{flyers['id']}/review", json={"decision": "Approved", "po_number": "PO-1051"})
     assert order("PO-1051")["bills"][0]["id"] == flyers["id"] and order("PO-1050")["billed"] == 0
+
+
+CUPBOARDS = {"po_number": "PO-1090", "vendor_name": "Nilgiri Office Supplies", "item": "Steel cupboards", "quantity": 5, "unit_price": "9000.50"}
+
+
+def test_an_added_order_is_used_for_the_next_bill_and_goes_on_reset(web, run_bill):
+    bill = {**NILGIRI, "po_number": "PO-1090", "amount_before_tax": 45002.5, "tax": 8100.45, "total": 53102.95,
+            "items": [{"description": "Steel cupboards", "quantity": 5, "unit_price": 9000.5, "amount": 45002.5}]}
+    assert run_bill(bill)["result"]["decision"] == "On hold"                             # nobody ordered this yet
+    web.post("/api/reset")
+    added = web.post("/api/orders", json={**CUPBOARDS, "added_by": "Somebody else"}).json()[-1]
+    assert (added["amount"], added["left"], added["added_by"]) == (45002.5, 45002.5, "Meera Nair")
+    assert run_bill(bill)["result"]["decision"] == "Approved"
+    assert web.get("/api/orders").json()[-1]["left"] == 0
+    web.post("/api/reset")
+    assert len(web.get("/api/orders").json()) == 6
+
+
+def test_wrong_orders_are_refused(web):
+    assert TestClient(main.app).post("/api/orders", json=CUPBOARDS).status_code == 401
+    for change in ({"po_number": "1090"}, {"po_number": "<b>PO-1090</b>"}, {"item": "  "}, {"quantity": 0}, {"quantity": 1.5},
+                   {"unit_price": 0}, {"unit_price": "1.005"}, {"unit_price": "NaN"}):
+        assert web.post("/api/orders", json={**CUPBOARDS, **change}).status_code == 422, change
+    assert web.post("/api/orders", json={**CUPBOARDS, "vendor_name": "Unknown Traders"}).status_code == 400
+    assert web.post("/api/orders", json={**CUPBOARDS, "po_number": "PO-1042"}).status_code == 409
+    assert web.post("/api/orders", json=CUPBOARDS).status_code == 200
+    assert web.post("/api/orders", json=CUPBOARDS).status_code == 409
+    assert web.get("/api/vendors").json()[0] == "Nilgiri Office Supplies"

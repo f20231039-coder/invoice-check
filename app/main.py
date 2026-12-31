@@ -1,5 +1,6 @@
 """The web app: receive an invoice, read it with AI, then decide with fixed rules."""
 import os
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -25,7 +26,8 @@ SAMPLES = {
     "case-5-payment-late": {"case": "5", "title": "Unpaid bill, now late", "vendor": "Kaveri Packaging"},
     "case-6-no-invoice-number": {"case": "6", "title": "No invoice number", "vendor": "Nilgiri Office Supplies"},
 }
-app = FastAPI(title="Invoice check")
+app = FastAPI(title="Invoice check", description="The screens use this API for every action. Made-up data only.",
+              openapi_tags=[{"name": name} for name in ("Bills", "Orders", "Dashboard and settings", "People")])
 app.mount("/static", StaticFiles(directory=ROOT / "app/static"))
 
 
@@ -41,7 +43,7 @@ def find(invoice_id):
     return invoice
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def page():
     return FileResponse(ROOT / "app/static/index.html")
 
@@ -51,7 +53,7 @@ class SignIn(BaseModel):
     password: str = Field(max_length=100)
 
 
-@app.post("/api/sign-in")
+@app.post("/api/sign-in", tags=["People"], summary="Sign in")
 def sign_in(form: SignIn, response: Response):
     person = people.sign_in(form.username, form.password)
     if not person:
@@ -62,31 +64,31 @@ def sign_in(form: SignIn, response: Response):
     return {"name": name}
 
 
-@app.post("/api/sign-out")
+@app.post("/api/sign-out", tags=["People"], summary="Sign out")
 def sign_out(request: Request, response: Response):
     people.sign_out(request)
     response.delete_cookie(people.COOKIE)
     return {"name": None}
 
 
-@app.get("/api/me")
+@app.get("/api/me", tags=["People"], summary="Who is signed in")
 def me(request: Request):
     return {"name": people.who(request)}
 
 
-@app.get("/api/samples")
+@app.get("/api/samples", tags=["Bills"], summary="List the sample bills")
 def samples():
     return SAMPLES
 
 
-@app.post("/api/samples/{name}")
+@app.post("/api/samples/{name}", tags=["Bills"], summary="Receive a sample bill")
 def receive_sample(name: str):
     if name not in SAMPLES:
         raise HTTPException(404, "No such sample.")
     return store.receive(f"{name}.pdf", (ROOT / "samples" / f"{name}.pdf").read_bytes())
 
 
-@app.post("/api/invoices")
+@app.post("/api/invoices", tags=["Bills"], summary="Receive a bill (PDF)")
 async def receive_upload(request: Request, file_name: str = "invoice.pdf"):
     pdf = b""
     async for chunk in request.stream():
@@ -98,7 +100,7 @@ async def receive_upload(request: Request, file_name: str = "invoice.pdf"):
     return store.receive(file_name[:200], pdf)
 
 
-@app.post("/api/invoices/{invoice_id}/read")
+@app.post("/api/invoices/{invoice_id}/read", tags=["Bills"], summary="AI reads the bill")
 def read(invoice_id: int):
     if find(invoice_id)["reading"]:
         return find(invoice_id)
@@ -110,7 +112,7 @@ def read(invoice_id: int):
     return find(invoice_id)
 
 
-@app.post("/api/invoices/{invoice_id}/check")
+@app.post("/api/invoices/{invoice_id}/check", tags=["Bills"], summary="Fixed rules decide")
 def check(invoice_id: int):
     with store.one_at_a_time():
         invoice = find(invoice_id)
@@ -133,7 +135,7 @@ class Choice(BaseModel):
     po_number: str | None = None
 
 
-@app.post("/api/invoices/{invoice_id}/review")
+@app.post("/api/invoices/{invoice_id}/review", tags=["Bills"], summary="A person approves or rejects")
 def review(invoice_id: int, choice: Choice, name: str = Depends(people.signed_in)):
     """A signed-in person decides a bill the rules put on hold."""
     with store.one_at_a_time():
@@ -153,7 +155,7 @@ def review(invoice_id: int, choice: Choice, name: str = Depends(people.signed_in
     return find(invoice_id)
 
 
-@app.post("/api/invoices/{invoice_id}/paid")
+@app.post("/api/invoices/{invoice_id}/paid", tags=["Bills"], summary="Mark a bill as paid")
 def paid(invoice_id: int, name: str = Depends(people.signed_in)):
     """A signed-in person marks an approved bill as paid."""
     with store.one_at_a_time():
@@ -166,17 +168,44 @@ def paid(invoice_id: int, name: str = Depends(people.signed_in)):
     return find(invoice_id)
 
 
-@app.get("/api/invoices/{invoice_id}")
+@app.get("/api/invoices/{invoice_id}", tags=["Bills"], summary="Get a bill and its decision")
 def show(invoice_id: int):
     return find(invoice_id)
 
 
-@app.get("/api/orders")
+@app.get("/api/orders", tags=["Orders"], summary="List the orders")
 def show_orders():
     return dashboard.order_list(store.orders(), store.history(None), store.decided())
 
 
-@app.get("/api/dashboard")
+class NewOrder(BaseModel):
+    po_number: str = Field(pattern=r"^PO-[0-9]{3,6}$")
+    vendor_name: str
+    item: str = Field(min_length=2, max_length=60, pattern=r"[A-Za-z]{2}")
+    quantity: int = Field(ge=1, le=100_000)
+    unit_price: Decimal = Field(gt=0, le=1_000_000, decimal_places=2)
+
+
+@app.post("/api/orders", tags=["Orders"], summary="Add an order")
+def add_order(new: NewOrder, name: str = Depends(people.signed_in)):
+    """A signed-in person adds an order. The next bill is compared with it too."""
+    with store.one_at_a_time():
+        if new.vendor_name not in [vendor["vendor_name"] for vendor in store.vendors()]:
+            raise HTTPException(400, "That vendor is not on the approved list.")
+        if new.po_number in [order["po_number"] for order in store.orders()]:
+            raise HTTPException(409, f"{new.po_number} is already used. Pick another order number.")
+        today = datetime.now(dashboard.INDIA).date().isoformat()
+        store.add_order({**new.model_dump(), "item": new.item.strip(), "order_date": today}, name)
+    return show_orders()
+
+
+@app.get("/api/vendors", tags=["Orders"], summary="List the approved vendors")
+def show_vendors():
+    """The approved vendors. Only they can have an order."""
+    return [vendor["vendor_name"] for vendor in store.vendors()]
+
+
+@app.get("/api/dashboard", tags=["Dashboard and settings"], summary="Get the dashboard numbers")
 def show_dashboard():
     return dashboard.summary(store.decided())
 
@@ -185,26 +214,27 @@ class Setting(BaseModel):
     percent: Decimal = Field(ge=0, le=50, decimal_places=2)
 
 
-@app.get("/api/tolerance")
+@app.get("/api/tolerance", tags=["Dashboard and settings"], summary="Get the price limit")
 def get_tolerance():
     return {"percent": float(store.tolerance())}
 
 
-@app.put("/api/tolerance", dependencies=[Depends(people.signed_in)])
+@app.put("/api/tolerance", tags=["Dashboard and settings"], summary="Change the price limit",
+         dependencies=[Depends(people.signed_in)])
 def set_tolerance(setting: Setting):
     with store.one_at_a_time():
         store.set_tolerance(setting.percent)
     return get_tolerance()
 
 
-@app.post("/api/reset")
+@app.post("/api/reset", tags=["Dashboard and settings"], summary="Reset the demo")
 def reset():
     with store.one_at_a_time():
         store.reset()
     return {"ok": True}
 
 
-@app.get("/api/invoices/{invoice_id}/pdf")
+@app.get("/api/invoices/{invoice_id}/pdf", tags=["Bills"], summary="Get the PDF of a bill")
 def pdf(invoice_id: int):
     find(invoice_id)
     return Response(store.pdf(invoice_id), media_type="application/pdf", headers={"Cache-Control": "no-store"})

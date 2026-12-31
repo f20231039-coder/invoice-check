@@ -8,7 +8,7 @@ Live demo: https://invoice-check-beta.vercel.app
 
 Every vendor, order and bill here is made up. Please upload made-up bills only: everyone with the link shares the same demo.
 
-Anyone can look around and run bills. To approve, reject, mark as paid or change the limit, sign in.
+Anyone can look around and run bills. To approve, reject, mark as paid, add an order or change the limit, sign in.
 The sign-in box has two demo accounts, one tap each.
 
 ## How it works
@@ -66,6 +66,13 @@ It needs two settings there: `GEMINI_API_KEY` and `DATABASE_URL`.
 A company makes an order before the bill arrives, so only the bill is uploaded. The six made-up orders are in
 `data/purchase_orders.csv`. The Orders page lists them, with how much is billed and how much is left.
 
+A signed-in person can add an order there, for an approved vendor. The next bill is compared with it too.
+"Reset demo" removes added orders and keeps the first six.
+
+## The API
+Every button on the screens calls the app's own API. The full list is at https://invoice-check-beta.vercel.app/docs.
+The app also uses one outside API: Gemini, to read the bill.
+
 ## What the dashboard shows
 - Where every bill is now: paid, to be paid, on hold, sent back or rejected
 - What is waiting for a person, and what is approved but not paid yet (late ones in red)
@@ -73,6 +80,7 @@ A company makes an order before the bill arrives, so only the bill is uploaded. 
 
 ## What it can't do
 - It doesn't know whether the goods arrived
+- It isn't connected to an email inbox or a company's order system yet. People upload bills and add orders
 - It isn't connected to a bank, so a person marks bills as paid
 - Its two accounts are shared demo accounts, and both can do the same things. Real use needs private accounts
 - It doesn't check for changed bank details

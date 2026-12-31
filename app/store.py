@@ -25,6 +25,8 @@ TABLES = [
        reading TEXT, result TEXT, review TEXT, paid_at TEXT, paid_by TEXT)""",
     "CREATE TABLE IF NOT EXISTS pdfs (invoice_id INTEGER PRIMARY KEY, pdf {file})",
     "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT)",
+    """CREATE TABLE IF NOT EXISTS added_orders (po_number TEXT PRIMARY KEY, vendor_name TEXT, order_date TEXT,
+       item TEXT, quantity INTEGER, unit_price TEXT, added_by TEXT)""",
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name TEXT, ends_at TEXT)",
 ]
 this_computer = threading.Lock()
@@ -200,9 +202,21 @@ def vendors():
 
 
 def orders():
-    """The orders never change. What is left on one is worked out from the approved bills."""
-    return [{**o, "quantity": int(o["quantity"]), "unit_price": Decimal(o["unit_price"]),
-             "amount": Decimal(o["amount_before_tax"])} for o in read_csv("purchase_orders.csv")]
+    """The six sample orders, then the ones people added. What is left on one is worked out from the approved bills."""
+    with connect() as run:
+        added = [dict(row) for row in run("SELECT * FROM added_orders ORDER BY po_number")]
+    lines = []
+    for order in read_csv("purchase_orders.csv") + added:
+        quantity, price = int(order["quantity"]), Decimal(order["unit_price"])
+        lines.append({**order, "quantity": quantity, "unit_price": price, "amount": quantity * price,
+                      "added_by": order.get("added_by")})
+    return lines
+
+
+def add_order(order, name):
+    with connect() as run:
+        run("INSERT INTO added_orders VALUES (?, ?, ?, ?, ?, ?, ?)", order["po_number"], order["vendor_name"],
+            order["order_date"], order["item"], order["quantity"], str(order["unit_price"]), name)
 
 
 def read_csv(name):
@@ -211,13 +225,13 @@ def read_csv(name):
 
 
 def reset():
-    """Forget every bill and put the allowance back, so the demo starts fresh at CASE-0001.
+    """Forget every bill and added order and put the allowance back, so the demo starts fresh at CASE-0001.
 
     Signed-in people stay signed in.
     """
     with connect() as run:
         if os.getenv("DATABASE_URL"):
-            run("TRUNCATE invoices, pdfs, settings RESTART IDENTITY")
+            run("TRUNCATE invoices, pdfs, settings, added_orders RESTART IDENTITY")
         else:
-            for table in ("invoices", "pdfs", "settings", "sqlite_sequence"):
+            for table in ("invoices", "pdfs", "settings", "added_orders", "sqlite_sequence"):
                 run(f"DELETE FROM {table}")

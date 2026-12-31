@@ -39,8 +39,9 @@ nav a[aria-current] { color:var(--ink); border-bottom-color:#c98a5e; }
 dialog { width:min(400px, calc(100vw - 32px)); padding:26px 28px 28px; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:0 24px 60px -20px rgb(70 45 25 / .45); }
 dialog::backdrop { background:rgb(51 38 29 / .38); }
 dialog h2 { font-size:20px; } dialog form { display:grid; gap:16px; } dialog form > p { color:var(--soft); font-size:15px; } dialog form > h2 + p { margin-top:-10px; }
-dialog label { display:grid; gap:6px; font-weight:500; } dialog input { width:100%; font:inherit; color:var(--ink); padding:10px 16px; border:1px solid #dccdbe; border-radius:10px; background:var(--card); }
-dialog form > #sign-in-problem { color:var(--stop); } .buttons { display:flex; gap:8px; } .buttons .yes { background:var(--ink); border-color:var(--ink); color:#fffaf4; } .buttons .yes:hover:enabled { background:#553f31; }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .pair > label { min-width:0; } #order-box { width:min(500px, calc(100vw - 32px)); } #order-total { color:var(--ink); font-weight:500; }
+dialog label { display:grid; gap:6px; font-weight:500; } dialog :is(input,select) { width:100%; font:inherit; color:var(--ink); padding:10px 16px; border:1px solid #dccdbe; border-radius:10px; background:var(--card); }
+dialog form > [role=alert] { color:var(--stop); } .buttons { display:flex; gap:8px; } .buttons .yes { background:var(--ink); border-color:var(--ink); color:#fffaf4; } .buttons .yes:hover:enabled { background:#553f31; }
 #demo-people { display:grid; gap:8px; padding-top:18px; border-top:1px solid var(--line); } #demo-people p { color:var(--soft); font-size:14.5px; }
 #demo-people button { justify-content:space-between; border-radius:10px; padding:11px 16px; } #demo-people b { font-weight:500; } #demo-people small { font-size:14.5px; font-weight:400; color:var(--soft); }
 
@@ -120,6 +121,8 @@ textarea { display:block; width:100%; font:inherit; color:inherit; background:va
 .rows li { display:grid; grid-template-columns:110px minmax(0,1fr) auto; gap:6px 24px; align-items:center; padding:14px 20px; } .rows li + li { border-top:1px solid var(--line); }
 .rows strong { font-weight:600; } .rows b { font-weight:500; } .rows p { color:var(--soft); font-size:15px; }
 .scroll { overflow-x:auto; } .runs { min-width:960px; font-size:15px; } .runs :is(th,td):first-child { padding-left:20px; } .runs thead th { padding-top:12px; } .runs tbody tr:last-child td { border:0; } .runs :is(th,td):is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(6)) { white-space:nowrap; } .runs td, .runs th { padding-right:22px; } .runs td:nth-child(2) { min-width:140px; } .runs td:last-child { color:var(--soft); }
+#new-order { padding:7px 16px; white-space:nowrap; } .head:has(#new-order) span { margin-left:auto; }
+.orders td small { display:block; font-size:13.5px; font-weight:400; color:var(--soft); }
 .orders td:first-child, .orders td:nth-child(8) { font-weight:600; } .orders :is(th,td) { white-space:nowrap; } .orders td:last-child button + button { margin-left:12px; }
 .track { min-width:680px; } .track td { white-space:nowrap; } .track td:last-child { white-space:normal; }
 .runs button { padding:0; border:0; border-radius:3px; background:none; color:var(--clay-ink); } .runs button:hover:enabled { background:none; text-decoration:underline; text-underline-offset:4px; }

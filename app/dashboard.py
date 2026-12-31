@@ -41,6 +41,7 @@ def order_list(orders, history, cases):
         used_by = [bill["case_number"] for bill in history
                    if bill["po_number"] == order["po_number"] and bill["decision"].startswith("Approved")]
         lines.append({"po_number": order["po_number"], "vendor_name": order["vendor_name"], "order_date": order["order_date"],
+                      "added_by": order["added_by"],
                       "item": order["item"], "quantity": order["quantity"], "unit_price": float(order["unit_price"]),
                       "amount": float(order["amount"]), "billed": float(billed), "left": float(left),
                       "bills": [{"id": ids[number], "case_number": number} for number in used_by]})

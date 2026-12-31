@@ -42,7 +42,7 @@
 <dialog id="sign-in" aria-labelledby="sign-in-title">
   <form id="sign-in-form">
     <h2 id="sign-in-title">Sign in</h2>
-    <p>Anyone can look around and run bills. Sign in to approve, reject, mark as paid or change the limit.</p>
+    <p>Anyone can look around and run bills. Sign in to approve, reject, mark as paid, add an order or change the limit.</p>
     <label>Username<input id="username" autocomplete="username" autocapitalize="none" required></label>
     <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
     <p id="sign-in-problem" role="alert" hidden></p>
@@ -51,6 +51,25 @@
       <button type="button" data-username="meera"><b>Meera Nair</b><small>Accounts payable</small></button>
       <button type="button" data-username="ravi"><b>Ravi Kumar</b><small>Finance manager</small></button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="order-box" aria-labelledby="order-title">
+  <form id="order-form">
+    <h2 id="order-title">Add an order</h2>
+    <p>Made-up orders only. The next bill is compared with it too.</p>
+    <div class="pair">
+      <label>Order number<input id="order-number" pattern="PO-[0-9]{3,6}" title="PO- and 3 to 6 digits, like PO-1090" placeholder="PO-1090" autocomplete="off" required></label>
+      <label>Vendor<select id="order-vendor" required></select></label>
+    </div>
+    <label>Item<input id="order-item" minlength="2" maxlength="60" pattern=".*[A-Za-z]{2}.*" title="What is being bought, in words" autocomplete="off" required></label>
+    <div class="pair">
+      <label>Quantity<input type="number" id="order-quantity" min="1" max="100000" step="1" required></label>
+      <label>Price each (₹)<input type="number" id="order-price" min="0.01" max="1000000" step="0.01" required></label>
+    </div>
+    <p id="order-total">Order value: fill in quantity and price</p>
+    <p id="order-problem" role="alert" hidden></p>
+    <div class="buttons"><button class="yes">Add order</button><button type="button" id="order-close">Cancel</button></div>
   </form>
 </dialog>
 
@@ -114,7 +133,7 @@
 <main id="orders" hidden>
   <div class="title"><h1>Orders</h1><p id="orders-note">What the company has already ordered. Every bill is compared with this list.</p></div>
   <section class="panel">
-    <div class="head"><h2>Purchase orders</h2><span>Made-up data, amounts before tax</span></div>
+    <div class="head"><h2>Purchase orders</h2><span>Made-up data, amounts before tax</span><button id="new-order">Add order</button></div>
     <div class="scroll"><table class="runs orders">
       <thead><tr><th>Order</th><th>Vendor</th><th>Item</th><th class="num">Quantity</th><th class="num">Price each</th><th class="num">Order value</th><th class="num">Billed</th><th class="num">Left</th><th>Approved bills</th></tr></thead>
       <tbody id="order-list"></tbody>
