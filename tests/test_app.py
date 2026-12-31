@@ -16,7 +16,7 @@ ANSWER = {"is_invoice": True, "vendor_name": "Deccan Print Works", "invoice_numb
           "items": [{"description": "printed leaflets", "quantity": 5000, "unit_price": 4.96, "amount": 24800}],
           "amount_before_tax": 24800, "tax": 4464, "total": 29264}
 
-MEERA = {"username": "meera", "password": "demo-bills"}         # the demo account shown on the sign-in box
+ARYAN = {"username": "aryan", "password": "demo-bills"}         # the demo account shown on the sign-in box
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def web(tmp_path, monkeypatch):
         store.reset()
     monkeypatch.setattr(reader, "WAIT_SECONDS", 0)
     browser = TestClient(main.app)
-    assert browser.post("/api/sign-in", json=MEERA).json() == {"name": "Meera Nair"}
+    assert browser.post("/api/sign-in", json=ARYAN).json() == {"name": "Aryan Agarwal"}
     return browser
 
 
@@ -221,9 +221,9 @@ def test_the_dashboard_says_where_every_bill_is_now(web, run_bill):
     assert [run["paid_at"] is not None for run in web.get("/api/dashboard").json()["runs"]].count(True) == 1
     track = [(event["case_number"], event["by"], event["what"]) for event in web.get("/api/dashboard").json()["track"]]
     assert sorted(track) == sorted([
-        ("CASE-0001", "Rules", "Approved"), ("CASE-0001", "Meera Nair", "Marked as paid"), ("CASE-0002", "Rules", "Rejected"),
-        ("CASE-0003", "Rules", "On hold"), ("CASE-0003", "Meera Nair", "Rejected"), ("CASE-0004", "Rules", "Sent back")])
-    assert track.index(("CASE-0001", "Meera Nair", "Marked as paid")) < track.index(("CASE-0001", "Rules", "Approved"))
+        ("CASE-0001", "Rules", "Approved"), ("CASE-0001", "Aryan Agarwal", "Marked as paid"), ("CASE-0002", "Rules", "Rejected"),
+        ("CASE-0003", "Rules", "On hold"), ("CASE-0003", "Aryan Agarwal", "Rejected"), ("CASE-0004", "Rules", "Sent back")])
+    assert track.index(("CASE-0001", "Aryan Agarwal", "Marked as paid")) < track.index(("CASE-0001", "Rules", "Approved"))
 
 
 def test_a_rejected_bill_is_never_listed_as_unpaid(web, run_bill):
@@ -263,21 +263,21 @@ def test_without_signing_in_a_visitor_can_look_but_not_decide(web, run_bill):
     assert visitor.post(f"/api/invoices/{good['id']}/paid").status_code == 401
     assert store.get(held["id"])["review"] is None and store.get(good["id"])["paid_at"] is None
     done = web.post(f"/api/invoices/{held['id']}/review", json=choice).json()
-    assert done["review"]["by"] == "Meera Nair"                                          # never the name the browser sends
+    assert done["review"]["by"] == "Aryan Agarwal"                                          # never the name the browser sends
 
 
 def test_wrong_passwords_sign_out_and_old_sessions(web, monkeypatch):
-    for wrong in ({**MEERA, "password": "guess"}, {**MEERA, "username": "nobody"}):
+    for wrong in ({**ARYAN, "password": "guess"}, {**ARYAN, "username": "nobody"}):
         assert web.post("/api/sign-in", json=wrong).status_code == 401
     secret = web.cookies[people.COOKIE]
     web.post("/api/reset")
-    assert web.get("/api/me").json() == {"name": "Meera Nair"}                           # a reset does not sign you out
+    assert web.get("/api/me").json() == {"name": "Aryan Agarwal"}                           # a reset does not sign you out
     web.post("/api/sign-out")
     web.cookies.set(people.COOKIE, secret)
     assert web.get("/api/me").json() == {"name": None}                                   # the old cookie is dead
     monkeypatch.setattr(people, "HOURS", -1)
     web.cookies.clear()
-    web.post("/api/sign-in", json=MEERA)
+    web.post("/api/sign-in", json=ARYAN)
     assert web.get("/api/me").json() == {"name": None}                                   # it ran out
 
 
@@ -288,7 +288,7 @@ def test_a_database_from_before_sign_in_still_works(web, run_bill):
     with store.connect() as run:
         run("ALTER TABLE invoices DROP COLUMN paid_by")
     store.ready.clear()
-    assert web.post(f"/api/invoices/{case['id']}/paid").json()["paid_by"] == "Meera Nair"
+    assert web.post(f"/api/invoices/{case['id']}/paid").json()["paid_by"] == "Aryan Agarwal"
 
 
 def test_the_orders_page_shows_what_is_billed_and_left(web, run_bill):
@@ -313,7 +313,7 @@ def test_an_added_order_is_used_for_the_next_bill_and_goes_on_reset(web, run_bil
     assert run_bill(bill)["result"]["decision"] == "On hold"                             # nobody ordered this yet
     web.post("/api/reset")
     added = web.post("/api/orders", json={**CUPBOARDS, "added_by": "Somebody else"}).json()[-1]
-    assert (added["amount"], added["left"], added["added_by"]) == (45002.5, 45002.5, "Meera Nair")
+    assert (added["amount"], added["left"], added["added_by"]) == (45002.5, 45002.5, "Aryan Agarwal")
     assert run_bill(bill)["result"]["decision"] == "Approved"
     assert web.get("/api/orders").json()[-1]["left"] == 0
     web.post("/api/reset")
